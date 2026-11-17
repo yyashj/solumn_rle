@@ -1,0 +1,9 @@
+{
+  "users": {
+    "u_1001": { "analytics": true,  "diagnostics": true,  "updatedAt": "2026-10-02T09:12:00Z" },
+    "u_1002": { "analytics": true,  "diagnostics": false, "updatedAt": "2026-10-05T17:40:00Z" },
+    "u_1003": { "analytics": false, "diagnostics": false, "updatedAt": "2026-09-21T08:03:00Z" },
+    "u_1004": { "analytics": true,  "diagnostics": null,  "updatedAt": "2026-11-01T11:30:00Z" },
+    "u_1005": { "analytics": null,  "diagnostics": true,  "updatedAt": "2026-11-14T15:55:00Z" }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "evt_1Nq0007Xa",
+  "type": "payment.succeeded",
+  "created": 1763300679,
+  "data": {
+    "object": {
+      "id": "pi_32301241",
+      "amount": 12389,
+      "currency": "inr",
+      "merchant": "m_kaveri",
+      "client_secret": "pi_32301241_secret_epMitMCHBLgu5cFdrFKVqAaX",
+      "object": "payment_intent"
+    }
+  }
+}

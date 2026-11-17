@@ -1,0 +1,68 @@
+{
+  "vendor": "insightly",
+  "version": 3,
+  "profile": "insightly",
+  "description": "Insightly no-show model feed. Agreed 2026-03-04.",
+  "columns": [
+    {
+      "name": "appointment_id",
+      "source": "appointment.appointment_id",
+      "type": "str"
+    },
+    {
+      "name": "patient_key",
+      "source": "patient.key",
+      "type": "str"
+    },
+    {
+      "name": "clinic_id",
+      "source": "appointment.clinic_id",
+      "type": "str"
+    },
+    {
+      "name": "department",
+      "source": "appointment.department",
+      "type": "str"
+    },
+    {
+      "name": "visit_type",
+      "source": "appointment.visit_type",
+      "type": "str"
+    },
+    {
+      "name": "channel",
+      "source": "appointment.channel",
+      "type": "str"
+    },
+    {
+      "name": "start_date",
+      "source": "derived.start_date",
+      "type": "str"
+    },
+    {
+      "name": "start_hour",
+      "source": "derived.start_hour",
+      "type": "int"
+    },
+    {
+      "name": "weekday",
+      "source": "derived.weekday",
+      "type": "str"
+    },
+    {
+      "name": "lead_time_days",
+      "source": "derived.lead_time_days",
+      "type": "int"
+    },
+    {
+      "name": "prior_no_shows",
+      "source": "history.prior_no_shows",
+      "type": "int"
+    },
+    {
+      "name": "outcome",
+      "source": "derived.outcome",
+      "type": "str"
+    }
+  ]
+}

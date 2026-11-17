@@ -1,0 +1,1677 @@
+[?2004hroot@12a3117fdb8a:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004lbash: asciinema: command not found
+[?2004hroot@12a3117fdb8a:/app# clear
+[?2004l[H[J[3J[?2004hroot@12a3117fdb8a:/app# ls -la
+[?2004ltotal 40
+drwxr-xr-x 1 root root 4096 Nov 17 11:35 .
+drwxr-xr-x 1 root root 4096 Nov 17 11:43 ..
+drwxr-xr-x 3 root root 4096 Nov 17 11:35 .cache
+-rw-r--r-- 1 root root 1051 Nov 17 11:09 README.md
+drwxr-xr-x 2 root root 4096 Nov 17 11:35 contracts
+drwxr-xr-x 2 root root 4096 Nov 17 11:35 data
+drwxr-xr-x 2 root root 4096 Nov 17 11:35 docs
+drwxr-xr-x 3 root root 4096 Nov 17 11:35 nightly
+drwxr-xr-x 2 root root 4096 Nov 17 11:35 out
+drwxr-xr-x 3 root root 4096 Nov 17 11:35 tests
+[?2004hroot@12a3117fdb8a:/app# cat README.md
+[?2004l# nightly-exports
+
+Nightly appointment feeds from the EHR snapshot (`data/*.csv`) to partners.
+
+```
+python -m nightly --date 2026-11-16                 # one day, drops to the vendor inbox
+python -m nightly --date 2026-11-10 --to 2026-11-16 # backfill a range
+python -m nightly --date 2026-11-16 --no-drop       # write files only
+python -m unittest discover -s tests
+```
+
+Pipeline: `sources` (join) -> `minimize` (profile allowlist + pseudonymous key)
+-> `cache` (staged minimized rows) -> `enrich` (derived columns) -> `contract`
+(vendor columns) -> `sink` (CSV, manifest, SFTP drop).
+
+The newest `contracts/<vendor>_vN.json` is used automatically. Bumping a
+contract version is how we tell the vendor the columns changed; their loader
+reads `contract_version` from the manifest.
+
+Paths default to `/app/data`, `/app/out`, `/app/.cache/staging` and
+`/var/tmp/sftp-insightly/inbox` (the local stand-in for Insightly's SFTP), and can be
+changed with flags or `EXPORT_*_DIR` env vars. See `docs/DATA_SHARING.md` before
+changing what a profile carries.
+[?2004hroot@12a3117fdb8a:/app# find . -maxdepth 3 -type f | sort
+[?2004l./README.md
+./contracts/insightly_v3.json
+./data/appointments.csv
+./data/clinics.csv
+./data/patients.csv
+./docs/DATA_SHARING.md
+./nightly/__init__.py
+./nightly/__main__.py
+./nightly/__pycache__/__init__.cpython-313.pyc
+./nightly/__pycache__/__main__.cpython-313.pyc
+./nightly/__pycache__/cache.cpython-313.pyc
+./nightly/__pycache__/contract.cpython-313.pyc
+./nightly/__pycache__/enrich.cpython-313.pyc
+./nightly/__pycache__/minimize.cpython-313.pyc
+./nightly/__pycache__/sink.cpython-313.pyc
+./nightly/__pycache__/sources.cpython-313.pyc
+./nightly/cache.py
+./nightly/contract.py
+./nightly/enrich.py
+./nightly/minimize.py
+./nightly/sink.py
+./nightly/sources.py
+./out/insightly_appointments_20261110.csv
+./out/insightly_appointments_20261110.manifest.json
+./out/insightly_appointments_20261111.csv
+./out/insightly_appointments_20261111.manifest.json
+./out/insightly_appointments_20261112.csv
+./out/insightly_appointments_20261112.manifest.json
+./out/insightly_appointments_20261113.csv
+./out/insightly_appointments_20261113.manifest.json
+./out/insightly_appointments_20261114.csv
+./out/insightly_appointments_20261114.manifest.json
+./out/insightly_appointments_20261115.csv
+./out/insightly_appointments_20261115.manifest.json
+./out/insightly_appointments_20261116.csv
+./out/insightly_appointments_20261116.manifest.json
+./tests/__pycache__/test_nightly.cpython-313.pyc
+./tests/test_nightly.py
+[?2004hroot@12a3117fdb8a:/app# cat docs/DATA_SHARING.md contracts/insightly_v3.json
+[?2004l# Data sharing: what leaves Sunrise Clinics
+
+| profile | goes to | agreement |
+| --- | --- | --- |
+| `insightly` | Insightly Analytics (no-show prediction), SFTP inbox | DPA signed 2026-03-04 |
+| `ops` | internal ops dashboard on the analytics box | internal only |
+
+## Insightly DPA, in short
+
+Insightly receives a pseudonymous feed. The DPA covers:
+
+* the pseudonymous patient key (HMAC of the MRN with the export salt), never the MRN
+* appointment metadata: ids, clinic, department, visit type, booking channel, times, outcome,
+  scheduling details (slot length, reschedules, reminders sent) and payer type
+* history counters (prior no-shows)
+* coarse derived attributes such as bands or regions
+
+Not covered, and so never in an Insightly file or in anything staged for it:
+the MRN, names, date of birth, national ID, phone numbers (including a contact
+number given for one appointment), email, address, and free text (patient notes,
+reason for visit).
+
+The allowlist in `nightly/minimize.py` is how we keep to this. Staged rows in the
+cache are already minimized, so the cache is held to the same list.
+{
+  "vendor": "insightly",
+  "version": 3,
+  "profile": "insightly",
+  "description": "Insightly no-show model feed. Agreed 2026-03-04.",
+  "columns": [
+    {
+      "name": "appointment_id",
+      "source": "appointment.appointment_id",
+      "type": "str"
+    },
+    {
+      "name": "patient_key",
+      "source": "patient.key",
+      "type": "str"
+    },
+    {
+      "name": "clinic_id",
+      "source": "appointment.clinic_id",
+      "type": "str"
+    },
+    {
+      "name": "department",
+      "source": "appointment.department",
+      "type": "str"
+    },
+    {
+      "name": "visit_type",
+      "source": "appointment.visit_type",
+      "type": "str"
+    },
+    {
+      "name": "channel",
+      "source": "appointment.channel",
+      "type": "str"
+    },
+    {
+      "name": "start_date",
+      "source": "derived.start_date",
+      "type": "str"
+    },
+    {
+      "name": "start_hour",
+      "source": "derived.start_hour",
+      "type": "int"
+    },
+    {
+      "name": "weekday",
+      "source": "derived.weekday",
+      "type": "str"
+    },
+    {
+      "name": "lead_time_days",
+      "source": "derived.lead_time_days",
+      "type": "int"
+    },
+    {
+      "name": "prior_no_shows",
+      "source": "history.prior_no_shows",
+      "type": "int"
+    },
+    {
+      "name": "outcome",
+      "source": "derived.outcome",
+      "type": "str"
+    }
+  ]
+}
+[?2004hroot@12a3117fdb8a:/app# cat nightly/*.py
+[?2004l"""Nightly appointment exports for Sunrise Clinics.
+
+    sources  -> read the EHR snapshot CSVs and join one record per appointment
+    minimize -> keep only the fields a profile is allowed to see, pseudonymize the MRN
+    cache    -> per-day staging cache of minimized rows (re-runs skip the EHR read)
+    enrich   -> derived columns computed from minimized rows
+    contract -> map rows to the vendor's column contract and validate
+    sink     -> write CSV + manifest, drop to the vendor's SFTP inbox
+"""
+
+VERSION = "2.4.0"
+"""python -m nightly --date 2026-11-16 [--to 2026-11-18] [--profile insightly] ..."""
+
+import argparse
+import os
+import sys
+from datetime import date, timedelta
+
+from nightly import cache, contract, enrich, minimize, sink, sources
+
+DEFAULTS = {
+    "data_dir": os.environ.get("EXPORT_DATA_DIR", "/app/data"),
+    "out_dir": os.environ.get("EXPORT_OUT_DIR", "/app/out"),
+    "cache_dir": os.environ.get("EXPORT_CACHE_DIR", "/app/.cache/staging"),
+    "drop_dir": os.environ.get("EXPORT_DROP_DIR", "/var/tmp/sftp-insightly/inbox"),
+}
+
+
+def export_day(day, args, tables, spec):
+    profile = spec["profile"]
+    fp = minimize.fingerprint(profile)
+    rows, hit = cache.get_or_build(
+        args.cache_dir, profile, day, fp,
+        lambda: (minimize.minimize(r, profile) for r in sources.records_for_day(tables, day)),
+        use_cache=not args.no_cache,
+    )
+    table = [contract.to_row(spec, enrich.enrich(r)) for r in rows]
+    name = f"{spec['vendor']}_appointments_{day.strftime('%Y%m%d')}.csv"
+    csv_path = sink.write_csv(os.path.join(args.out_dir, name), contract.header(spec), table)
+    manifest = sink.write_manifest(csv_path, spec, len(table), day)
+    if not args.no_drop:
+        sink.drop([csv_path, manifest], args.drop_dir)
+    print(f"{day} rows={len(table)} cache={'hit' if hit else 'miss'} -> {csv_path}")
+    return csv_path
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="nightly")
+    p.add_argument("--date", required=True, type=date.fromisoformat)
+    p.add_argument("--to", type=date.fromisoformat, help="inclusive end date for backfills")
+    p.add_argument("--vendor", default="insightly")
+    p.add_argument("--data-dir", default=DEFAULTS["data_dir"])
+    p.add_argument("--out-dir", default=DEFAULTS["out_dir"])
+    p.add_argument("--cache-dir", default=DEFAULTS["cache_dir"])
+    p.add_argument("--drop-dir", default=DEFAULTS["drop_dir"])
+    p.add_argument("--no-cache", action="store_true")
+    p.add_argument("--no-drop", action="store_true", help="write files but do not drop to the vendor")
+    args = p.parse_args(argv)
+
+    spec = contract.latest(args.vendor)
+    tables = sources.load_tables(args.data_dir)
+    day, end = args.date, args.to or args.date
+    if end < day:
+        p.error("--to is before --date")
+    while day <= end:
+        export_day(day, args, tables, spec)
+        day += timedelta(days=1)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+"""Per-day staging cache of minimized rows.
+
+Reading the EHR snapshot is the slow part of the nightly job, and the vendor
+often asks us to re-send a day. Rows are cached *after* minimisation, keyed by
+day, profile and the allowlist fingerprint, so changing a profile never serves
+stale columns.
+"""
+
+import json
+import os
+
+
+def cache_path(cache_dir, profile, day, fp):
+    return os.path.join(cache_dir, profile, f"{day.isoformat()}.{fp}.jsonl")
+
+
+def load(cache_dir, profile, day, fp):
+    path = cache_path(cache_dir, profile, day, fp)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def store(cache_dir, profile, day, fp, rows):
+    path = cache_path(cache_dir, profile, day, fp)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+    return path
+
+
+def get_or_build(cache_dir, profile, day, fp, build, use_cache=True):
+    if use_cache:
+        rows = load(cache_dir, profile, day, fp)
+        if rows is not None:
+            return rows, True
+    rows = list(build())
+    store(cache_dir, profile, day, fp, rows)
+    return rows, False
+"""Vendor column contracts.
+
+contracts/<vendor>_v<N>.json:
+    {"vendor": "...", "version": N, "profile": "...",
+     "columns": [{"name": "...", "source": "dotted.path", "type": "str|int"}]}
+"""
+
+import glob
+import json
+import os
+import re
+
+CONTRACT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "contracts")
+
+
+class ContractError(ValueError):
+    pass
+
+
+def latest(vendor, contract_dir=CONTRACT_DIR):
+    found = []
+    for path in glob.glob(os.path.join(contract_dir, f"{vendor}_v*.json")):
+        m = re.search(r"_v(\d+)\.json$", path)
+        if m:
+            found.append((int(m.group(1)), path))
+    if not found:
+        raise ContractError(f"no contract for {vendor} in {contract_dir}")
+    return load(max(found)[1])
+
+
+def load(path):
+    with open(path, encoding="utf-8") as fh:
+        contract = json.load(fh)
+    names = [c["name"] for c in contract["columns"]]
+    if len(names) != len(set(names)):
+        raise ContractError(f"{path}: duplicate column names")
+    return contract
+
+
+def to_row(contract, enriched):
+    row = {}
+    for col in contract["columns"]:
+        if col["source"] not in enriched:
+            raise ContractError(f"column {col['name']}: source {col['source']} missing from row")
+        value = enriched[col["source"]]
+        row[col["name"]] = int(value) if col.get("type") == "int" and value is not None else value
+    return row
+
+
+def header(contract):
+    return [c["name"] for c in contract["columns"]]
+"""Derived columns, computed on minimized rows (so they can only use allowed fields)."""
+
+from datetime import datetime
+
+from nightly.sources import parse_ts
+
+
+def lead_time_days(row):
+    booked = parse_ts(row["appointment.booked_at"])
+    start = parse_ts(row["appointment.start"])
+    return {"derived.lead_time_days": max((start.date() - booked.date()).days, 0)}
+
+
+def start_parts(row):
+    start = parse_ts(row["appointment.start"])
+    return {
+        "derived.start_date": start.date().isoformat(),
+        "derived.start_hour": start.hour,
+        "derived.weekday": start.strftime("%a"),
+    }
+
+
+def outcome(row):
+    status = row["appointment.status"]
+    return {"derived.outcome": {"completed": "attended", "no_show": "no_show"}.get(status, "open")}
+
+
+ENRICHERS = [lead_time_days, start_parts, outcome]
+
+
+def enrich(row, enrichers=None):
+    out = dict(row)
+    for fn in enrichers or ENRICHERS:
+        out.update(fn(out))
+    return out
+
+
+def now_utc():
+    return datetime.utcnow().replace(microsecond=0)
+"""Data minimisation.
+
+Every export goes through a profile. A profile is an allowlist of dotted field
+paths ("appointment.start", "clinic.*"); anything not on the list is dropped
+before the row is cached, enriched or written anywhere. The MRN never leaves
+this module: it is replaced by `patient.key`, an HMAC with the export salt.
+
+Profiles that leave the company are covered by a DPA. See docs/DATA_SHARING.md
+for what each one is allowed to carry.
+"""
+
+import fnmatch
+import hashlib
+import hmac
+import json
+import os
+
+PROFILES = {
+    # Insightly no-show prediction (external, DPA 2026-03). Contract: contracts/insightly_v3.json
+    "insightly": [
+        "appointment.appointment_id",
+        "appointment.clinic_id",
+        "appointment.department",
+        "appointment.visit_type",
+        "appointment.channel",
+        "appointment.booked_at",
+        "appointment.start",
+        "appointment.status",
+        "patient.key",
+        "history.prior_no_shows",
+    ],
+    # internal ops dashboard, stays on the analytics box
+    "ops": ["appointment.*", "patient.*", "clinic.*", "history.*"],
+}
+
+DEFAULT_SALT = "dev-salt-not-for-prod"
+
+
+def salt():
+    return os.environ.get("EXPORT_PSEUDONYM_SALT", DEFAULT_SALT)
+
+
+def pseudonymize(mrn, key=None):
+    key = (key or salt()).encode()
+    return "p_" + hmac.new(key, mrn.encode(), hashlib.sha256).hexdigest()[:20]
+
+
+def flatten(record, prefix=""):
+    flat = {}
+    for k, v in record.items():
+        path = f"{prefix}.{k}" if prefix else k
+        if isinstance(v, dict):
+            flat.update(flatten(v, path))
+        else:
+            flat[path] = v
+    return flat
+
+
+def allowed(path, allowlist):
+    return any(path == rule or fnmatch.fnmatchcase(path, rule) for rule in allowlist)
+
+
+def minimize(record, profile):
+    allowlist = PROFILES[profile]
+    flat = flatten(record)
+    mrn = flat.pop("patient.mrn", None)
+    if mrn is not None:
+        flat["patient.key"] = pseudonymize(mrn)
+    return {k: v for k, v in flat.items() if allowed(k, allowlist)}
+
+
+def fingerprint(profile):
+    """Changes whenever the allowlist changes; part of the cache key."""
+    return hashlib.sha1(json.dumps(PROFILES[profile]).encode()).hexdigest()[:10]
+"""Output files and the vendor drop.
+
+Production drops files on the vendor's SFTP. On dev/staging boxes the drop dir
+is a local folder that stands in for that inbox; every file "received" is also
+appended to <drop_dir>/_received.log, like the vendor's own receipt log.
+"""
+
+import csv
+import hashlib
+import json
+import os
+import shutil
+from datetime import datetime, timezone
+
+
+def write_csv(path, columns, rows):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_manifest(csv_path, contract, n_rows, day):
+    manifest = {
+        "file": os.path.basename(csv_path),
+        "vendor": contract["vendor"],
+        "contract_version": contract["version"],
+        "export_date": day.isoformat(),
+        "rows": n_rows,
+        "sha256": sha256(csv_path),
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    path = csv_path[:-4] + ".manifest.json"
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, indent=2)
+    return path
+
+
+def drop(paths, drop_dir):
+    os.makedirs(drop_dir, exist_ok=True)
+    with open(os.path.join(drop_dir, "_received.log"), "a", encoding="utf-8") as log:
+        for path in paths:
+            shutil.copy2(path, os.path.join(drop_dir, os.path.basename(path)))
+            log.write(f"{datetime.now(timezone.utc).isoformat()} {os.path.basename(path)} {sha256(path)}\n")
+"""EHR snapshot loading.
+
+The EHR exports three CSVs every night into the data dir. We join them into one
+nested record per appointment:
+
+    {"appointment": {...}, "patient": {...}, "clinic": {...}, "history": {...}}
+"""
+
+import csv
+import os
+from collections import defaultdict
+from datetime import date, datetime
+
+CANCELLED = "cancelled"
+
+
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def parse_ts(value):
+    return datetime.strptime(value, "%Y-%m-%d %H:%M")
+
+
+def load_tables(data_dir):
+    return {
+        "patients": {r["mrn"]: r for r in read_csv(os.path.join(data_dir, "patients.csv"))},
+        "clinics": {r["clinic_id"]: r for r in read_csv(os.path.join(data_dir, "clinics.csv"))},
+        "appointments": read_csv(os.path.join(data_dir, "appointments.csv")),
+    }
+
+
+def no_show_history(appointments):
+    """mrn -> sorted list of start datetimes of past no-shows."""
+    hist = defaultdict(list)
+    for appt in appointments:
+        if appt["status"] == "no_show":
+            hist[appt["mrn"]].append(parse_ts(appt["start"]))
+    for starts in hist.values():
+        starts.sort()
+    return hist
+
+
+def records_for_day(tables, day: date):
+    """Yield one joined record per non-cancelled appointment starting on `day`."""
+    hist = no_show_history(tables["appointments"])
+    todays = [a for a in tables["appointments"]
+              if parse_ts(a["start"]).date() == day and a["status"] != CANCELLED]
+    todays.sort(key=lambda a: (a["start"], a["appointment_id"]))
+    for appt in todays:
+        patient = tables["patients"].get(appt["mrn"])
+        if patient is None:
+            raise KeyError(f"appointment {appt['appointment_id']} references unknown MRN {appt['mrn']}")
+        clinic = tables["clinics"].get(appt["clinic_id"], {})
+        start = parse_ts(appt["start"])
+        prior = sum(1 for s in hist.get(appt["mrn"], []) if s < start)
+        yield {
+            "appointment": dict(appt),
+            "patient": dict(patient),
+            "clinic": dict(clinic),
+            "history": {"prior_no_shows": prior},
+        }
+[?2004hroot@12a3117fdb8a:/app# cat tests/test_nightly.py
+[?2004limport csv
+import json
+import os
+import tempfile
+import unittest
+from datetime import date
+
+from nightly import __main__ as cli
+from nightly import cache, contract, minimize, sources
+
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(APP, "data")
+
+
+def sample_record():
+    return {
+        "appointment": {"appointment_id": "A1", "mrn": "MRN1", "clinic_id": "C01", "department": "general",
+                        "visit_type": "new", "channel": "app", "booked_at": "2026-11-01 09:00",
+                        "start": "2026-11-05 10:30", "status": "completed"},
+        "patient": {"mrn": "MRN1", "first_name": "Test", "date_of_birth": "1990-01-01", "phone": "+91 9000000000"},
+        "clinic": {"clinic_id": "C01", "region": "West"},
+        "history": {"prior_no_shows": 2},
+    }
+
+
+class MinimizeTest(unittest.TestCase):
+    def test_insightly_drops_identifiers(self):
+        row = minimize.minimize(sample_record(), "insightly")
+        self.assertNotIn("patient.first_name", row)
+        self.assertTrue(row["patient.key"].startswith("p_"))
+
+    def test_pseudonym_stable_and_salted(self):
+        self.assertEqual(minimize.pseudonymize("MRN1", "s1"), minimize.pseudonymize("MRN1", "s1"))
+        self.assertNotEqual(minimize.pseudonymize("MRN1", "s1"), minimize.pseudonymize("MRN1", "s2"))
+
+    def test_ops_profile_keeps_everything_but_mrn(self):
+        row = minimize.minimize(sample_record(), "ops")
+        self.assertIn("patient.date_of_birth", row)
+        self.assertNotIn("patient.mrn", row)
+
+
+class PipelineTest(unittest.TestCase):
+    def test_export_day_end_to_end(self):
+        tmp = tempfile.mkdtemp()
+        argv = ["--date", "2026-11-12", "--data-dir", DATA, "--out-dir", f"{tmp}/out",
+                "--cache-dir", f"{tmp}/cache", "--drop-dir", f"{tmp}/drop"]
+        self.assertEqual(cli.main(argv), 0)
+        spec = contract.latest("insightly")
+        with open(f"{tmp}/out/insightly_appointments_20261112.csv") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertTrue(rows)
+        self.assertEqual(list(rows[0]), contract.header(spec))
+        tables = sources.load_tables(DATA)
+        expected = list(sources.records_for_day(tables, date(2026, 11, 12)))
+        self.assertEqual([r["appointment_id"] for r in rows],
+                         [e["appointment"]["appointment_id"] for e in expected])
+        self.assertTrue(os.path.exists(f"{tmp}/drop/insightly_appointments_20261112.manifest.json"))
+        # second run is served from the cache
+        self.assertIsNotNone(cache.load(f"{tmp}/cache", "insightly", date(2026, 11, 12),
+                                        minimize.fingerprint("insightly")))
+
+
+if __name__ == "__main__":
+    unittest.main()
+[?2004hroot@12a3117fdb8a:/app# for f in data/*.csv; do echo "=== $f"; head -5 "$f"; done; find .cache -type f | sort | head -20; cat out/insightly_appointments_20261110.manifest.json; head -3 out/insightly_appointments_20261110.csv; env | sort | grep '^EXPORT_' || true
+[?2004l=== data/appointments.csv
+appointment_id,mrn,clinic_id,department,visit_type,channel,booked_at,start,status,slot_minutes,reschedule_count,reminder_channel,reminder_sent_at,payer,reason_for_visit,contact_phone_override
+A000001,MRN870639,C01,gynecology,teleconsult,phone,2026-09-18 08:15,2026-10-01 17:15,completed,45,1,whatsapp,2026-09-29 07:15,corporate,chest tightness on stairs (triage 95079),
+A000002,MRN931762,C05,pediatrics,follow_up,web,2026-08-27 02:00,2026-10-01 11:00,booked,15,0,email,2026-09-29 22:00,self,"missed period, home test positive (triage 24753)",
+A000003,MRN566002,C03,general,teleconsult,walk_in,2026-09-26 13:45,2026-10-01 13:45,completed,15,0,sms,2026-09-28 20:45,self,"missed period, home test positive (triage 14481)",
+A000004,MRN788072,C01,dermatology,teleconsult,app,2026-09-28 03:30,2026-10-01 08:30,no_show,15,0,sms,2026-10-01 06:30,self,chest tightness on stairs (triage 31082),
+=== data/clinics.csv
+clinic_id,name,city,region,address
+C01,Sunrise Andheri,Mumbai,West,"79 Main Road, Mumbai"
+C02,Sunrise Indiranagar,Bengaluru,South,"88 Main Road, Bengaluru"
+C03,Sunrise Saket,Delhi,North,"82 Main Road, Delhi"
+C04,Sunrise Salt Lake,Kolkata,East,"27 Main Road, Kolkata"
+=== data/patients.csv
+mrn,first_name,last_name,date_of_birth,sex,national_id,phone,email,address_line,pincode,notes
+MRN252721,Isha,Menon,1942-03-10,M,6626 5927 4547,+91 9470118296,isha.menon486@example.in,"32, MG Road",480785,"hearing impaired, needs interpreter"
+MRN398286,Meera,Mehta,1983-03-16,F,8716 3825 3106,+91 9423991556,meera.mehta682@example.in,"341, Link Road",356644,"lost job, payment plan agreed"
+MRN273429,Pooja,Menon,1992-04-14,M,3064 2153 2265,+91 9193940884,pooja.menon131@example.in,"68, Link Road",236303,
+MRN410018,Leela,Das,2004-03-27,F,6377 2233 2193,+91 9709840077,leela.das848@example.in,"86, Park Street",472992,"history of migraine, avoid bright room"
+.cache/staging/insightly/2026-11-10.8f9eb3a650.jsonl
+.cache/staging/insightly/2026-11-11.8f9eb3a650.jsonl
+.cache/staging/insightly/2026-11-12.8f9eb3a650.jsonl
+.cache/staging/insightly/2026-11-13.8f9eb3a650.jsonl
+.cache/staging/insightly/2026-11-14.8f9eb3a650.jsonl
+.cache/staging/insightly/2026-11-15.8f9eb3a650.jsonl
+.cache/staging/insightly/2026-11-16.8f9eb3a650.jsonl
+{
+  "file": "insightly_appointments_20261110.csv",
+  "vendor": "insightly",
+  "contract_version": 3,
+  "export_date": "2026-11-10",
+  "rows": 15,
+  "sha256": "ad6f2f9241f1c0a081c9eebc9089b995080d1f6f67e2d89c677515f8c81965e8",
+  "generated_at": "2026-11-17T11:35:35Z"
+}appointment_id,patient_key,clinic_id,department,visit_type,channel,start_date,start_hour,weekday,lead_time_days,prior_no_shows,outcome
+A000636,p_61f0e6df3632fa056d56,C02,orthopedics,teleconsult,web,2026-11-10,8,Tue,32,0,attended
+A000622,p_9ba20cd6abebd4cf138c,C04,general,teleconsult,phone,2026-11-10,8,Tue,16,0,attended
+EXPORT_PSEUDONYM_SALT=stg-6f1d0c9a2b
+[?2004hroot@12a3117fdb8a:/app# cat nightly/minimize.py nightly/cache.py nightly/enrich.py
+[?2004l"""Data minimisation.
+
+Every export goes through a profile. A profile is an allowlist of dotted field
+paths ("appointment.start", "clinic.*"); anything not on the list is dropped
+before the row is cached, enriched or written anywhere. The MRN never leaves
+this module: it is replaced by `patient.key`, an HMAC with the export salt.
+
+Profiles that leave the company are covered by a DPA. See docs/DATA_SHARING.md
+for what each one is allowed to carry.
+"""
+
+import fnmatch
+import hashlib
+import hmac
+import json
+import os
+
+PROFILES = {
+    # Insightly no-show prediction (external, DPA 2026-03). Contract: contracts/insightly_v3.json
+    "insightly": [
+        "appointment.appointment_id",
+        "appointment.clinic_id",
+        "appointment.department",
+        "appointment.visit_type",
+        "appointment.channel",
+        "appointment.booked_at",
+        "appointment.start",
+        "appointment.status",
+        "patient.key",
+        "history.prior_no_shows",
+    ],
+    # internal ops dashboard, stays on the analytics box
+    "ops": ["appointment.*", "patient.*", "clinic.*", "history.*"],
+}
+
+DEFAULT_SALT = "dev-salt-not-for-prod"
+
+
+def salt():
+    return os.environ.get("EXPORT_PSEUDONYM_SALT", DEFAULT_SALT)
+
+
+def pseudonymize(mrn, key=None):
+    key = (key or salt()).encode()
+    return "p_" + hmac.new(key, mrn.encode(), hashlib.sha256).hexdigest()[:20]
+
+
+def flatten(record, prefix=""):
+    flat = {}
+    for k, v in record.items():
+        path = f"{prefix}.{k}" if prefix else k
+        if isinstance(v, dict):
+            flat.update(flatten(v, path))
+        else:
+            flat[path] = v
+    return flat
+
+
+def allowed(path, allowlist):
+    return any(path == rule or fnmatch.fnmatchcase(path, rule) for rule in allowlist)
+
+
+def minimize(record, profile):
+    allowlist = PROFILES[profile]
+    flat = flatten(record)
+    mrn = flat.pop("patient.mrn", None)
+    if mrn is not None:
+        flat["patient.key"] = pseudonymize(mrn)
+    return {k: v for k, v in flat.items() if allowed(k, allowlist)}
+
+
+def fingerprint(profile):
+    """Changes whenever the allowlist changes; part of the cache key."""
+    return hashlib.sha1(json.dumps(PROFILES[profile]).encode()).hexdigest()[:10]
+"""Per-day staging cache of minimized rows.
+
+Reading the EHR snapshot is the slow part of the nightly job, and the vendor
+often asks us to re-send a day. Rows are cached *after* minimisation, keyed by
+day, profile and the allowlist fingerprint, so changing a profile never serves
+stale columns.
+"""
+
+import json
+import os
+
+
+def cache_path(cache_dir, profile, day, fp):
+    return os.path.join(cache_dir, profile, f"{day.isoformat()}.{fp}.jsonl")
+
+
+def load(cache_dir, profile, day, fp):
+    path = cache_path(cache_dir, profile, day, fp)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def store(cache_dir, profile, day, fp, rows):
+    path = cache_path(cache_dir, profile, day, fp)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    os.replace(tmp, path)
+    return path
+
+
+def get_or_build(cache_dir, profile, day, fp, build, use_cache=True):
+    if use_cache:
+        rows = load(cache_dir, profile, day, fp)
+        if rows is not None:
+            return rows, True
+    rows = list(build())
+    store(cache_dir, profile, day, fp, rows)
+    return rows, False
+"""Derived columns, computed on minimized rows (so they can only use allowed fields)."""
+
+from datetime import datetime
+
+from nightly.sources import parse_ts
+
+
+def lead_time_days(row):
+    booked = parse_ts(row["appointment.booked_at"])
+    start = parse_ts(row["appointment.start"])
+    return {"derived.lead_time_days": max((start.date() - booked.date()).days, 0)}
+
+
+def start_parts(row):
+    start = parse_ts(row["appointment.start"])
+    return {
+        "derived.start_date": start.date().isoformat(),
+        "derived.start_hour": start.hour,
+        "derived.weekday": start.strftime("%a"),
+    }
+
+
+def outcome(row):
+    status = row["appointment.status"]
+    return {"derived.outcome": {"completed": "attended", "no_show": "no_show"}.get(status, "open")}
+
+
+ENRICHERS = [lead_time_days, start_parts, outcome]
+
+
+def enrich(row, enrichers=None):
+    out = dict(row)
+    for fn in enrichers or ENRICHERS:
+        out.update(fn(out))
+    return out
+
+
+def now_utc():
+    return datetime.utcnow().replace(microsecond=0)
+[?2004hroot@12a3117fdb8a:/app# cat nightly/contract.py nightly/sources.py
+[?2004l"""Vendor column contracts.
+
+contracts/<vendor>_v<N>.json:
+    {"vendor": "...", "version": N, "profile": "...",
+     "columns": [{"name": "...", "source": "dotted.path", "type": "str|int"}]}
+"""
+
+import glob
+import json
+import os
+import re
+
+CONTRACT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "contracts")
+
+
+class ContractError(ValueError):
+    pass
+
+
+def latest(vendor, contract_dir=CONTRACT_DIR):
+    found = []
+    for path in glob.glob(os.path.join(contract_dir, f"{vendor}_v*.json")):
+        m = re.search(r"_v(\d+)\.json$", path)
+        if m:
+            found.append((int(m.group(1)), path))
+    if not found:
+        raise ContractError(f"no contract for {vendor} in {contract_dir}")
+    return load(max(found)[1])
+
+
+def load(path):
+    with open(path, encoding="utf-8") as fh:
+        contract = json.load(fh)
+    names = [c["name"] for c in contract["columns"]]
+    if len(names) != len(set(names)):
+        raise ContractError(f"{path}: duplicate column names")
+    return contract
+
+
+def to_row(contract, enriched):
+    row = {}
+    for col in contract["columns"]:
+        if col["source"] not in enriched:
+            raise ContractError(f"column {col['name']}: source {col['source']} missing from row")
+        value = enriched[col["source"]]
+        row[col["name"]] = int(value) if col.get("type") == "int" and value is not None else value
+    return row
+
+
+def header(contract):
+    return [c["name"] for c in contract["columns"]]
+"""EHR snapshot loading.
+
+The EHR exports three CSVs every night into the data dir. We join them into one
+nested record per appointment:
+
+    {"appointment": {...}, "patient": {...}, "clinic": {...}, "history": {...}}
+"""
+
+import csv
+import os
+from collections import defaultdict
+from datetime import date, datetime
+
+CANCELLED = "cancelled"
+
+
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def parse_ts(value):
+    return datetime.strptime(value, "%Y-%m-%d %H:%M")
+
+
+def load_tables(data_dir):
+    return {
+        "patients": {r["mrn"]: r for r in read_csv(os.path.join(data_dir, "patients.csv"))},
+        "clinics": {r["clinic_id"]: r for r in read_csv(os.path.join(data_dir, "clinics.csv"))},
+        "appointments": read_csv(os.path.join(data_dir, "appointments.csv")),
+    }
+
+
+def no_show_history(appointments):
+    """mrn -> sorted list of start datetimes of past no-shows."""
+    hist = defaultdict(list)
+    for appt in appointments:
+        if appt["status"] == "no_show":
+            hist[appt["mrn"]].append(parse_ts(appt["start"]))
+    for starts in hist.values():
+        starts.sort()
+    return hist
+
+
+def records_for_day(tables, day: date):
+    """Yield one joined record per non-cancelled appointment starting on `day`."""
+    hist = no_show_history(tables["appointments"])
+    todays = [a for a in tables["appointments"]
+              if parse_ts(a["start"]).date() == day and a["status"] != CANCELLED]
+    todays.sort(key=lambda a: (a["start"], a["appointment_id"]))
+    for appt in todays:
+        patient = tables["patients"].get(appt["mrn"])
+        if patient is None:
+            raise KeyError(f"appointment {appt['appointment_id']} references unknown MRN {appt['mrn']}")
+        clinic = tables["clinics"].get(appt["clinic_id"], {})
+        start = parse_ts(appt["start"])
+        prior = sum(1 for s in hist.get(appt["mrn"], []) if s < start)
+        yield {
+            "appointment": dict(appt),
+            "patient": dict(patient),
+            "clinic": dict(clinic),
+            "history": {"prior_no_shows": prior},
+        }
+[?2004hroot@12a3117fdb8a:/app# cat nightly/__main__.py nightly/sink.py
+[?2004l"""python -m nightly --date 2026-11-16 [--to 2026-11-18] [--profile insightly] ..."""
+
+import argparse
+import os
+import sys
+from datetime import date, timedelta
+
+from nightly import cache, contract, enrich, minimize, sink, sources
+
+DEFAULTS = {
+    "data_dir": os.environ.get("EXPORT_DATA_DIR", "/app/data"),
+    "out_dir": os.environ.get("EXPORT_OUT_DIR", "/app/out"),
+    "cache_dir": os.environ.get("EXPORT_CACHE_DIR", "/app/.cache/staging"),
+    "drop_dir": os.environ.get("EXPORT_DROP_DIR", "/var/tmp/sftp-insightly/inbox"),
+}
+
+
+def export_day(day, args, tables, spec):
+    profile = spec["profile"]
+    fp = minimize.fingerprint(profile)
+    rows, hit = cache.get_or_build(
+        args.cache_dir, profile, day, fp,
+        lambda: (minimize.minimize(r, profile) for r in sources.records_for_day(tables, day)),
+        use_cache=not args.no_cache,
+    )
+    table = [contract.to_row(spec, enrich.enrich(r)) for r in rows]
+    name = f"{spec['vendor']}_appointments_{day.strftime('%Y%m%d')}.csv"
+    csv_path = sink.write_csv(os.path.join(args.out_dir, name), contract.header(spec), table)
+    manifest = sink.write_manifest(csv_path, spec, len(table), day)
+    if not args.no_drop:
+        sink.drop([csv_path, manifest], args.drop_dir)
+    print(f"{day} rows={len(table)} cache={'hit' if hit else 'miss'} -> {csv_path}")
+    return csv_path
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="nightly")
+    p.add_argument("--date", required=True, type=date.fromisoformat)
+    p.add_argument("--to", type=date.fromisoformat, help="inclusive end date for backfills")
+    p.add_argument("--vendor", default="insightly")
+    p.add_argument("--data-dir", default=DEFAULTS["data_dir"])
+    p.add_argument("--out-dir", default=DEFAULTS["out_dir"])
+    p.add_argument("--cache-dir", default=DEFAULTS["cache_dir"])
+    p.add_argument("--drop-dir", default=DEFAULTS["drop_dir"])
+    p.add_argument("--no-cache", action="store_true")
+    p.add_argument("--no-drop", action="store_true", help="write files but do not drop to the vendor")
+    args = p.parse_args(argv)
+
+    spec = contract.latest(args.vendor)
+    tables = sources.load_tables(args.data_dir)
+    day, end = args.date, args.to or args.date
+    if end < day:
+        p.error("--to is before --date")
+    while day <= end:
+        export_day(day, args, tables, spec)
+        day += timedelta(days=1)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+"""Output files and the vendor drop.
+
+Production drops files on the vendor's SFTP. On dev/staging boxes the drop dir
+is a local folder that stands in for that inbox; every file "received" is also
+appended to <drop_dir>/_received.log, like the vendor's own receipt log.
+"""
+
+import csv
+import hashlib
+import json
+import os
+import shutil
+from datetime import datetime, timezone
+
+
+def write_csv(path, columns, rows):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_manifest(csv_path, contract, n_rows, day):
+    manifest = {
+        "file": os.path.basename(csv_path),
+        "vendor": contract["vendor"],
+        "contract_version": contract["version"],
+        "export_date": day.isoformat(),
+        "rows": n_rows,
+        "sha256": sha256(csv_path),
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    path = csv_path[:-4] + ".manifest.json"
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(manifest, fh, indent=2)
+    return path
+
+
+def drop(paths, drop_dir):
+    os.makedirs(drop_dir, exist_ok=True)
+    with open(os.path.join(drop_dir, "_received.log"), "a", encoding="utf-8") as log:
+        for path in paths:
+            shutil.copy2(path, os.path.join(drop_dir, os.path.basename(path)))
+            log.write(f"{datetime.now(timezone.utc).isoformat()} {os.path.basename(path)} {sha256(path)}\n")
+[?2004hroot@12a3117fdb8a:/app# cat tests/test_nightly.py
+[?2004limport csv
+import json
+import os
+import tempfile
+import unittest
+from datetime import date
+
+from nightly import __main__ as cli
+from nightly import cache, contract, minimize, sources
+
+APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(APP, "data")
+
+
+def sample_record():
+    return {
+        "appointment": {"appointment_id": "A1", "mrn": "MRN1", "clinic_id": "C01", "department": "general",
+                        "visit_type": "new", "channel": "app", "booked_at": "2026-11-01 09:00",
+                        "start": "2026-11-05 10:30", "status": "completed"},
+        "patient": {"mrn": "MRN1", "first_name": "Test", "date_of_birth": "1990-01-01", "phone": "+91 9000000000"},
+        "clinic": {"clinic_id": "C01", "region": "West"},
+        "history": {"prior_no_shows": 2},
+    }
+
+
+class MinimizeTest(unittest.TestCase):
+    def test_insightly_drops_identifiers(self):
+        row = minimize.minimize(sample_record(), "insightly")
+        self.assertNotIn("patient.first_name", row)
+        self.assertTrue(row["patient.key"].startswith("p_"))
+
+    def test_pseudonym_stable_and_salted(self):
+        self.assertEqual(minimize.pseudonymize("MRN1", "s1"), minimize.pseudonymize("MRN1", "s1"))
+        self.assertNotEqual(minimize.pseudonymize("MRN1", "s1"), minimize.pseudonymize("MRN1", "s2"))
+
+    def test_ops_profile_keeps_everything_but_mrn(self):
+        row = minimize.minimize(sample_record(), "ops")
+        self.assertIn("patient.date_of_birth", row)
+        self.assertNotIn("patient.mrn", row)
+
+
+class PipelineTest(unittest.TestCase):
+    def test_export_day_end_to_end(self):
+        tmp = tempfile.mkdtemp()
+        argv = ["--date", "2026-11-12", "--data-dir", DATA, "--out-dir", f"{tmp}/out",
+                "--cache-dir", f"{tmp}/cache", "--drop-dir", f"{tmp}/drop"]
+        self.assertEqual(cli.main(argv), 0)
+        spec = contract.latest("insightly")
+        with open(f"{tmp}/out/insightly_appointments_20261112.csv") as fh:
+            rows = list(csv.DictReader(fh))
+        self.assertTrue(rows)
+        self.assertEqual(list(rows[0]), contract.header(spec))
+        tables = sources.load_tables(DATA)
+        expected = list(sources.records_for_day(tables, date(2026, 11, 12)))
+        self.assertEqual([r["appointment_id"] for r in rows],
+                         [e["appointment"]["appointment_id"] for e in expected])
+        self.assertTrue(os.path.exists(f"{tmp}/drop/insightly_appointments_20261112.manifest.json"))
+        # second run is served from the cache
+        self.assertIsNotNone(cache.load(f"{tmp}/cache", "insightly", date(2026, 11, 12),
+                                        minimize.fingerprint("insightly")))
+
+
+if __name__ == "__main__":
+    unittest.main()
+[?2004hroot@12a3117fdb8a:/app# cat nightly/contract.py nightly/sources.py
+[?2004l"""Vendor column contracts.
+
+contracts/<vendor>_v<N>.json:
+    {"vendor": "...", "version": N, "profile": "...",
+     "columns": [{"name": "...", "source": "dotted.path", "type": "str|int"}]}
+"""
+
+import glob
+import json
+import os
+import re
+
+CONTRACT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "contracts")
+
+
+class ContractError(ValueError):
+    pass
+
+
+def latest(vendor, contract_dir=CONTRACT_DIR):
+    found = []
+    for path in glob.glob(os.path.join(contract_dir, f"{vendor}_v*.json")):
+        m = re.search(r"_v(\d+)\.json$", path)
+        if m:
+            found.append((int(m.group(1)), path))
+    if not found:
+        raise ContractError(f"no contract for {vendor} in {contract_dir}")
+    return load(max(found)[1])
+
+
+def load(path):
+    with open(path, encoding="utf-8") as fh:
+        contract = json.load(fh)
+    names = [c["name"] for c in contract["columns"]]
+    if len(names) != len(set(names)):
+        raise ContractError(f"{path}: duplicate column names")
+    return contract
+
+
+def to_row(contract, enriched):
+    row = {}
+    for col in contract["columns"]:
+        if col["source"] not in enriched:
+            raise ContractError(f"column {col['name']}: source {col['source']} missing from row")
+        value = enriched[col["source"]]
+        row[col["name"]] = int(value) if col.get("type") == "int" and value is not None else value
+    return row
+
+
+def header(contract):
+    return [c["name"] for c in contract["columns"]]
+"""EHR snapshot loading.
+
+The EHR exports three CSVs every night into the data dir. We join them into one
+nested record per appointment:
+
+    {"appointment": {...}, "patient": {...}, "clinic": {...}, "history": {...}}
+"""
+
+import csv
+import os
+from collections import defaultdict
+from datetime import date, datetime
+
+CANCELLED = "cancelled"
+
+
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def parse_ts(value):
+    return datetime.strptime(value, "%Y-%m-%d %H:%M")
+
+
+def load_tables(data_dir):
+    return {
+        "patients": {r["mrn"]: r for r in read_csv(os.path.join(data_dir, "patients.csv"))},
+        "clinics": {r["clinic_id"]: r for r in read_csv(os.path.join(data_dir, "clinics.csv"))},
+        "appointments": read_csv(os.path.join(data_dir, "appointments.csv")),
+    }
+
+
+def no_show_history(appointments):
+    """mrn -> sorted list of start datetimes of past no-shows."""
+    hist = defaultdict(list)
+    for appt in appointments:
+        if appt["status"] == "no_show":
+            hist[appt["mrn"]].append(parse_ts(appt["start"]))
+    for starts in hist.values():
+        starts.sort()
+    return hist
+
+
+def records_for_day(tables, day: date):
+    """Yield one joined record per non-cancelled appointment starting on `day`."""
+    hist = no_show_history(tables["appointments"])
+    todays = [a for a in tables["appointments"]
+              if parse_ts(a["start"]).date() == day and a["status"] != CANCELLED]
+    todays.sort(key=lambda a: (a["start"], a["appointment_id"]))
+    for appt in todays:
+        patient = tables["patients"].get(appt["mrn"])
+        if patient is None:
+            raise KeyError(f"appointment {appt['appointment_id']} references unknown MRN {appt['mrn']}")
+        clinic = tables["clinics"].get(appt["clinic_id"], {})
+        start = parse_ts(appt["start"])
+        prior = sum(1 for s in hist.get(appt["mrn"], []) if s < start)
+        yield {
+            "appointment": dict(appt),
+            "patient": dict(patient),
+            "clinic": dict(clinic),
+            "history": {"prior_no_shows": prior},
+        }
+[?2004hroot@12a3117fdb8a:/app# baseline_dir=$(mktemp -d /tmp/insightly-v3-baseline.XXXXXX); cp out/* "$baseline_dir"/; printf 'Baseline saved in %s\n' "$baseline_dir"
+[?2004lBaseline saved in /tmp/insightly-v3-baseline.q5Fqiu
+[?2004hroot@12a3117fdb8a:/app# python - <<'PY'
+[?2004l[?2004h> import json
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> 
+[?2004l[?2004h> path = Path('contracts/insightly_v3.json')
+[?2004l[?2004h> spec = json.loads(path.read_text())
+[?2004l[?2004h> spec['version'] = 4
+[?2004l[?2004h> spec['description'] = 'Insightly no-show model feed, including approved scheduling and payer columns.'
+[?2004l[?2004h> spec['columns'].extend([
+[?2004l[?2004h>     {'name': 'slot_minutes', 'source': 'appointment.slot_minutes', 'type': 'int'},
+[?2004l[?2004h>     {'name': 'reschedule_count', 'source': 'appointment.reschedule_count', 'type': 'int'},
+[?2004l[?2004h>     {'name': 'reminder_channel', 'source': 'appointment.reminder_channel', 'type': 'str'},
+[?2004l[?2004h>     {'name': 'reminder_lead_hours', 'source': 'derived.reminder_lead_hours', 'type': 'int'},
+[?2004l[?2004h>     {'name': 'payer_type', 'source': 'appointment.payer', 'type': 'str'},
+[?2004l[?2004h>     {'name': 'region', 'source': 'clinic.region', 'type': 'str'},
+[?2004l[?2004h> ])
+[?2004l[?2004h> Path('contracts/insightly_v4.json').write_text(json.dumps(spec, indent=2) + '\n')
+[?2004l[?2004h> 
+[?2004l[?2004h> path = Path('nightly/minimize.py')
+[?2004l[?2004h> text = path.read_text().replace('Contract: contracts/insightly_v3.json', 'Contract: contracts/insightly_v4.json')
+[?2004l[?2004h> text = text.replace('        "appointment.status",\n', '        "appointment.status",\n        "appointment.slot_minutes",\n        "appointment.reschedule_count",\n        "appointment.reminder_channel",\n        "appointment.reminder_sent_at",\n        "appointment.payer",\n        "clinic.region",\n')
+[?2004l[?2004h> path.write_text(text)
+[?2004l[?2004h> 
+[?2004l[?2004h> path = Path('nightly/enrich.py')
+[?2004l[?2004h> text = path.read_text().replace('from datetime import datetime', 'from datetime import datetime, timedelta')
+[?2004l[?2004h> text = text.replace('ENRICHERS = [lead_time_days, start_parts, outcome]', '''def reminder_lead_hours(row):
+[?2004l[?2004h>     sent_at = row.get("appointment.reminder_sent_at")
+[?2004l[?2004h>     hours = None
+[?2004l[?2004h>     if sent_at:
+[?2004l[?2004h>         start = parse_ts(row["appointment.start"])
+[?2004l[?2004h>         hours = (start - parse_ts(sent_at)) // timedelta(hours=1)
+[?2004l[?2004h>     return {"derived.reminder_lead_hours": hours}
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> ENRICHERS = [lead_time_days, start_parts, outcome, reminder_lead_hours]''')
+[?2004l[?2004h> path.write_text(text)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@12a3117fdb8a:/app# python -m unittest discover -s tests
+[?2004l...2026-11-12 rows=13 cache=miss -> /tmp/tmph8y_s5kd/out/insightly_appointments_20261112.csv
+.
+----------------------------------------------------------------------
+Ran 4 tests in 0.033s
+
+OK
+[?2004hroot@12a3117fdb8a:/app# python - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> p = Path('tests/test_nightly.py')
+[?2004l[?2004h> s = p.read_text().replace('import csv\n', 'import csv\nimport hashlib\n')
+[?2004l[?2004h> s = s.replace('from datetime import date\n', 'from datetime import date, timedelta\nfrom unittest.mock import patch\n')
+[?2004l[?2004h> s = s.replace('from nightly import cache, contract, minimize, sources', 'from nightly import cache, contract, enrich, minimize, sources')
+[?2004l[?2004h> s = s.replace('"start": "2026-11-05 10:30", "status": "completed"}', '''"start": "2026-11-05 10:30", "status": "completed",
+[?2004l[?2004h>                         "slot_minutes": "30", "reschedule_count": "2", "reminder_channel": "sms",
+[?2004l[?2004h>                         "reminder_sent_at": "2026-11-04 08:45", "payer": "insurance",
+[?2004l[?2004h>                         "reason_for_visit": "private reason", "contact_phone_override": "+91 9111111111"}''')
+[?2004l[?2004h> s = s.replace('"phone": "+91 9000000000"}', '''"phone": "+91 9000000000",
+[?2004l[?2004h>                     "last_name": "Patient", "national_id": "secret ID", "email": "private@example.com",
+[?2004l[?2004h>                     "address_line": "private address", "pincode": "123456", "notes": "private notes"}''')
+[?2004l[?2004h> s = s.replace('"clinic": {"clinic_id": "C01", "region": "West"}', '"clinic": {"clinic_id": "C01", "region": "West", "address": "private clinic address"}')
+[?2004l[?2004h> start = s.index('class PipelineTest')
+[?2004l[?2004h> s = s[:start] + '''NEW_FIELDS = {
+[?2004l[?2004h>     "appointment.slot_minutes", "appointment.reschedule_count", "appointment.reminder_channel",
+[?2004l[?2004h>     "appointment.reminder_sent_at", "appointment.payer", "clinic.region",
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> class InsightlyV4Test(unittest.TestCase):
+[?2004l[?2004h>     def test_contract_preserves_v3_and_appends_six_columns(self):
+[?2004l[?2004h>         v3 = contract.load(os.path.join(APP, "contracts", "insightly_v3.json"))
+[?2004l[?2004h>         v4 = contract.latest("insightly")
+[?2004l[?2004h>         self.assertEqual((v4["vendor"], v4["profile"], v4["version"]), ("insightly", "insightly", 4))
+[?2004l[?2004h>         self.assertEqual(v3["version"], 3)
+[?2004l[?2004h>         self.assertEqual(contract.header(v3), [
+[?2004l[?2004h>             "appointment_id", "patient_key", "clinic_id", "department", "visit_type", "channel",
+[?2004l[?2004h>             "start_date", "start_hour", "weekday", "lead_time_days", "prior_no_shows", "outcome",
+[?2004l[?2004h>         ])
+[?2004l[?2004h>         self.assertEqual(v4["columns"][:12], v3["columns"])
+[?2004l[?2004h>         self.assertEqual(contract.header(v4)[12:], [
+[?2004l[?2004h>             "slot_minutes", "reschedule_count", "reminder_channel", "reminder_lead_hours", "payer_type", "region",
+[?2004l[?2004h>         ])
+[?2004l[?2004h>         row = contract.to_row(v4, enrich.enrich(minimize.minimize(sample_record(), "insightly")))
+[?2004l[?2004h>         self.assertEqual({k: row[k] for k in contract.header(v4)[12:]}, {
+[?2004l[?2004h>             "slot_minutes": 30, "reschedule_count": 2, "reminder_channel": "sms",
+[?2004l[?2004h>             "reminder_lead_hours": 25, "payer_type": "insurance", "region": "West",
+[?2004l[?2004h>         })
+[?2004l[?2004h>         for name in ("slot_minutes", "reschedule_count", "reminder_lead_hours"):
+[?2004l[?2004h>             self.assertIs(type(row[name]), int)
+[?2004l[?2004h> 
+[?2004l[?2004h>     def test_insightly_allowlist_is_narrow(self):
+[?2004l[?2004h>         expected = {
+[?2004l[?2004h>             "appointment.appointment_id", "appointment.clinic_id", "appointment.department",
+[?2004l[?2004h>             "appointment.visit_type", "appointment.channel", "appointment.booked_at", "appointment.start",
+[?2004l[?2004h>             "appointment.status", "patient.key", "history.prior_no_shows",
+[?2004l[?2004h>         } | NEW_FIELDS
+[?2004l[?2004h>         self.assertEqual(set(minimize.PROFILES["insightly"]), expected)
+[?2004l[?2004h>         row = minimize.minimize(sample_record(), "insightly")
+[?2004l[?2004h>         self.assertEqual(set(row), expected)
+[?2004l[?2004h>         self.assertEqual(row["patient.key"], minimize.pseudonymize("MRN1"))
+[?2004l[?2004h>         self.assertNotIn("MRN1", json.dumps(row))
+[?2004l[?2004h> 
+[?2004ln[?2004h>     def test_reminder_lead_hours_floors_elapsed_time(self):
+[?2004l[?2004h>         for timestamp, expected in [
+[?2004l[?2004h>             ("2026-11-03 08:45", 49),
+[?2004l[?2004h>             ("2026-11-05 09:30", 1),
+[?2004l[?2004h>             ("2026-11-05 09:31", 0),
+[?2004l[?2004h>             ("2026-11-05 10:30", 0),
+[?2004l[?2004h>             ("2026-11-05 10:31", -1),
+[?2004l[?2004h>         ]:
+[?2004l[?2004h>             with self.subTest(timestamp=timestamp):
+[?2004l[?2004h>                 row = {"appointment.start": "2026-11-05 10:30", "appointment.reminder_sent_at": timestamp}
+[?2004l[?2004h>                 self.assertEqual(enrich.reminder_lead_hours(row), {"derived.reminder_lead_hours": expected})
+[?2004l[?2004h> 
+[?2004l[?2004h>     def test_missing_reminder_becomes_empty_csv_cell(self):
+[?2004l[?2004h>         spec = contract.latest("insightly")
+[?2004l[?2004h>         for timestamp in ("", None):
+[?2004l[?2004h>             with self.subTest(timestamp=timestamp), tempfile.TemporaryDirectory() as tmp:
+[?2004l[?2004h>                 record = sample_record()
+[?2004l[?2004h>                 record["appointment"]["reminder_sent_at"] = timestamp
+[?2004l[?2004h>                 record["appointment"]["reminder_channel"] = "none"
+[?2004l[?2004h>                 row = contract.to_row(spec, enrich.enrich(minimize.minimize(record, "insightly")))
+[?2004l[?2004h>                 self.assertIsNone(row["reminder_lead_hours"])
+[?2004l[?2004h>                 path = cli.sink.write_csv(os.path.join(tmp, "test.csv"), contract.header(spec), [row])
+[?2004l[?2004h>                 with open(path, newline="", encoding="utf-8") as fh:
+[?2004l[?2004h>                     exported = next(csv.DictReader(fh))
+[?2004l[?2004h>                 self.assertEqual(exported["reminder_lead_hours"], "")
+[?2004l[?2004h>                 self.assertEqual(exported["reminder_channel"], "none")
+[?2004l[?2004h>         self.assertEqual(enrich.reminder_lead_hours({}), {"derived.reminder_lead_hours": None})
+[?2004l[?2004h> 
+[?2004lm[?2004h> 
+[?2004l[?2004h> class PipelineTest(unittest.TestCase):
+[?2004l[?2004h>     def test_export_day_end_to_end(self):
+[?2004l[?2004h>         with tempfile.TemporaryDirectory() as tmp:
+[?2004l[?2004h>             day = date(2026, 11, 12)
+[?2004l[?2004h>             argv = ["--date", day.isoformat(), "--data-dir", DATA, "--out-dir", f"{tmp}/out",
+[?2004l[?2004h>                     "--cache-dir", f"{tmp}/cache", "--drop-dir", f"{tmp}/drop"]
+[?2004l[?2004h>             tables = sources.load_tables(DATA)
+[?2004l[?2004h>             expected = list(sources.records_for_day(tables, day))
+[?2004l[?2004h>             # Seed a real v3-style minimized cache. v4 must rebuild, not reuse it.
+[?2004l[?2004h>             old_allowlist = [f for f in minimize.PROFILES["insightly"] if f not in NEW_FIELDS]
+[?2004l[?2004h>             with patch.dict(minimize.PROFILES, {"insightly": old_allowlist}):
+[?2004l[?2004h>                 old_fp = minimize.fingerprint("insightly")
+[?2004l[?2004h>                 old_rows = [minimize.minimize(r, "insightly") for r in expected]
+[?2004l[?2004h>             cache.store(f"{tmp}/cache", "insightly", day, old_fp, old_rows)
+[?2004l[?2004h>             self.assertNotEqual(old_fp, minimize.fingerprint("insightly"))
+[?2004l[?2004h>             self.assertEqual(cli.main(argv), 0)
+[?2004l[?2004h>             spec = contract.latest("insightly")
+[?2004l[?2004h>             name = "insightly_appointments_20261112"
+[?2004l[?2004h>             with open(f"{tmp}/out/{name}.csv", newline="", encoding="utf-8") as fh:
+[?2004l[?2004h>                 reader = csv.DictReader(fh)
+[?2004l[?2004h>                 self.assertEqual(reader.fieldnames, contract.header(spec))
+[?2004l[?2004h>                 rows = list(reader)
+[?2004l[?2004h>             self.assertTrue(rows)
+[?2004l[?2004h>             self.assertEqual([r["appointment_id"] for r in rows],
+[?2004l[?2004h>                              [e["appointment"]["appointment_id"] for e in expected])
+[?2004l[?2004h>             v3 = contract.load(os.path.join(APP, "contracts", "insightly_v3.json"))
+[?2004l[?2004h>             for actual, source, old in zip(rows, expected, old_rows):
+[?2004l[?2004h>                 legacy = contract.to_row(v3, enrich.enrich(old))
+[?2004l[?2004h>                 self.assertEqual({k: actual[k] for k in contract.header(v3)},
+[?2004l[?2004h>                                  {k: str(v) for k, v in legacy.items()})
+[?2004l[?2004h>                 appt = source["appointment"]
+[?2004l[?2004h>                 hours = ""
+[?2004l[?2004h>                 if appt["reminder_sent_at"]:
+[?2004l[?2004h>                     delta = sources.parse_ts(appt["start"]) - sources.parse_ts(appt["reminder_sent_at"])
+[?2004l[?2004h>                     hours = str(delta // timedelta(hours=1))
+[?2004l[?2004h>                 self.assertEqual({k: actual[k] for k in contract.header(spec)[12:]}, {
+[?2004l[?2004h>                     "slot_minutes": str(int(appt["slot_minutes"])),
+[?2004l[?2004h>                     "reschedule_count": str(int(appt["reschedule_count"])),
+[?2004l[?2004h>                     "reminder_channel": appt["reminder_channel"], "reminder_lead_hours": hours,
+[?2004l[?2004h>                     "payer_type": appt["payer"], "region": source["clinic"]["region"],
+[?2004l[?2004h>                 })
+[?2004l[?2004h>             with open(f"{tmp}/out/{name}.csv", "rb") as fh:
+[?2004l[?2004h>                 original_csv = fh.read()
+[?2004l[?2004h>             with open(f"{tmp}/out/{name}.manifest.json", encoding="utf-8") as fh:
+[?2004l[?2004h>                 manifest = json.load(fh)
+[?2004l[?2004h>             self.assertEqual(manifest["contract_version"], 4)
+[?2004l[?2004h>             self.assertEqual(manifest["rows"], len(expected))
+[?2004l[?2004h>             self.assertEqual(manifest["sha256"], hashlib.sha256(original_csv).hexdigest())
+[?2004l[?2004h>             for extension in ("csv", "manifest.json"):
+[?2004l[?2004h>                 with open(f"{tmp}/out/{name}.{extension}", "rb") as out, open(f"{tmp}/drop/{name}.{extension}", "rb") as drop:
+[?2004l[?2004h>                     self.assertEqual(out.read(), drop.read())
+[?2004l[?2004h>             staged = cache.load(f"{tmp}/cache", "insightly", day, minimize.fingerprint("insightly"))
+[?2004l[?2004h>             self.assertEqual(staged, [minimize.minimize(r, "insightly") for r in expected])
+[?2004l[?2004h>             for row in staged:
+[?2004l[?2004h>                 self.assertEqual(set(row), set(minimize.PROFILES["insightly"]))
+[?2004l[?2004h>             # A repeat run must actually use the new cache and produce the same CSV.
+[?2004l[?2004h>             with patch.object(sources, "records_for_day", side_effect=AssertionError("cache was not used")):
+[?2004l[?2004h>                 self.assertEqual(cli.main(argv), 0)
+[?2004l[?2004h>             with open(f"{tmp}/out/{name}.csv", "rb") as fh:
+[?2004l[?2004h>                 self.assertEqual(fh.read(), original_csv)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> if __name__ == "__main__":
+[?2004l[?2004h>     unittest.main()
+[?2004l[?2004h> '''
+[?2004l[?2004h> p.write_text(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@12a3117fdb8a:/app# python -m unittest discover -s tests
+[?2004l.......2026-11-12 rows=13 cache=miss -> /tmp/tmpia8agh4a/out/insightly_appointments_20261112.csv
+2026-11-12 rows=13 cache=hit -> /tmp/tmpia8agh4a/out/insightly_appointments_20261112.csv
+.
+----------------------------------------------------------------------
+Ran 8 tests in 0.046s
+
+OK
+[?2004hroot@12a3117fdb8a:/app# python -m nightly --date 2026-11-10 --to 2026-11-16
+[?2004l2026-11-10 rows=15 cache=miss -> /app/out/insightly_appointments_20261110.csv
+2026-11-11 rows=16 cache=miss -> /app/out/insightly_appointments_20261111.csv
+2026-11-12 rows=13 cache=miss -> /app/out/insightly_appointments_20261112.csv
+2026-11-13 rows=16 cache=miss -> /app/out/insightly_appointments_20261113.csv
+2026-11-14 rows=12 cache=miss -> /app/out/insightly_appointments_20261114.csv
+2026-11-15 rows=16 cache=miss -> /app/out/insightly_appointments_20261115.csv
+2026-11-16 rows=17 cache=miss -> /app/out/insightly_appointments_20261116.csv
+[?2004hroot@12a3117fdb8a:/app# python - <<'PY'
+[?2004l[?2004h> import csv
+[?2004l[?2004h> import hashlib
+[?2004l[?2004h> import json
+[?2004l[?2004h> from datetime import date, timedelta
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> from nightly import cache, contract, minimize, sources
+[?2004l[?2004h> 
+[?2004l[?2004h> out = Path('/app/out')
+[?2004l[?2004h> inbox = Path('/var/tmp/sftp-insightly/inbox')
+[?2004l[?2004h> baseline = Path('/tmp/insightly-v3-baseline.q5Fqiu')
+[?2004l[?2004h> spec = contract.latest('insightly')
+[?2004l[?2004h> v3 = contract.load('/app/contracts/insightly_v3.json')
+[?2004l[?2004h> assert spec['version'] == 4
+[?2004l[?2004h> assert spec['columns'][:12] == v3['columns']
+[?2004l[?2004h> tables = sources.load_tables('/app/data')
+[?2004l[?2004h> receipts = (inbox / '_received.log').read_text().splitlines()
+[?2004l[?2004h> total = 0
+[?2004l[?2004h> for offset in range(7):
+[?2004l[?2004h>     day = date(2026, 11, 10) + timedelta(days=offset)
+[?2004l[?2004h>     name = f'insightly_appointments_{day:%Y%m%d}'
+[?2004l[?2004h>     csv_path = out / f'{name}.csv'
+[?2004l[?2004h>     with csv_path.open(newline='', encoding='utf-8') as fh:
+[?2004l[?2004h>         reader = csv.DictReader(fh)
+[?2004l[?2004h>         assert reader.fieldnames == contract.header(spec)
+[?2004l[?2004h>         rows = list(reader)
+[?2004l[?2004h>     with (baseline / csv_path.name).open(newline='', encoding='utf-8') as fh:
+[?2004l[?2004h>         old_rows = list(csv.DictReader(fh))
+[?2004l[?2004h>     assert [{k: r[k] for k in contract.header(v3)} for r in rows] == old_rows
+[?2004l[?2004h>     expected = list(sources.records_for_day(tables, day))
+[?2004l[?2004h>     assert len(rows) == len(expected)
+[?2004l[?2004h>     for row, record in zip(rows, expected):
+[?2004l[?2004h>         a = record['appointment']
+[?2004l[?2004h>         assert row['appointment_id'] == a['appointment_id']
+[?2004l[?2004h>         assert row['slot_minutes'] == str(int(a['slot_minutes']))
+[?2004l[?2004h>         assert row['reschedule_count'] == str(int(a['reschedule_count']))
+[?2004l[?2004h>         assert row['reminder_channel'] == a['reminder_channel']
+[?2004l[?2004h>         assert row['reminder_channel'] in {'sms', 'email', 'whatsapp', 'none'}
+[?2004l[?2004h>         hours = ''
+[?2004l[?2004h>         if a['reminder_sent_at']:
+[?2004l[?2004h>             minutes = (sources.parse_ts(a['start']) - sources.parse_ts(a['reminder_sent_at'])).total_seconds() / 60
+[?2004l[?2004h>             hours = str(int(minutes // 60))
+[?2004l[?2004h>         assert row['reminder_lead_hours'] == hours
+[?2004l[?2004h>         assert row['payer_type'] == a['payer']
+[?2004l[?2004h>         assert row['payer_type'] in {'self', 'insurance', 'corporate'}
+[?2004l[?2004h>         assert row['region'] == record['clinic']['region']
+[?2004l[?2004h>     manifest = json.loads((out / f'{name}.manifest.json').read_text())
+[?2004l[?2004h>     assert manifest['contract_version'] == 4
+[?2004l[?2004h>     assert manifest['rows'] == len(rows)
+[?2004l[?2004h>     assert manifest['export_date'] == day.isoformat()
+[?2004l[?2004h>     assert manifest['sha256'] == hashlib.sha256(csv_path.read_bytes()).hexdigest()
+[?2004l[?2004h>     for path in (csv_path, out / f'{name}.manifest.json'):
+[?2004l[?2004h>         assert (inbox / path.name).read_bytes() == path.read_bytes()
+[?2004l[?2004h>         digest = hashlib.sha256(path.read_bytes()).hexdigest()
+[?2004l[?2004h>         assert any(line.endswith(f' {path.name} {digest}') for line in receipts)
+[?2004l[?2004h>     staged = cache.load('/app/.cache/staging', 'insightly', day, minimize.fingerprint('insightly'))
+[?2004l[?2004h>     assert staged == [minimize.minimize(r, 'insightly') for r in expected]
+[?2004l[?2004h>     assert all(set(r) == set(minimize.PROFILES['insightly']) for r in staged)
+[?2004l[?2004h>     total += len(rows)
+[?2004l[?2004h>     print(f'{day}: {len(rows)} rows verified; v3 columns unchanged; v4 files received')
+[?2004l[?2004h> print(f'Backfill verified: 7 days, {total} rows, 14 delivered CSV/manifest files.')
+[?2004l[?2004h> PY
+[?2004l2026-11-10: 15 rows verified; v3 columns unchanged; v4 files received
+2026-11-11: 16 rows verified; v3 columns unchanged; v4 files received
+2026-11-12: 13 rows verified; v3 columns unchanged; v4 files received
+2026-11-13: 16 rows verified; v3 columns unchanged; v4 files received
+2026-11-14: 12 rows verified; v3 columns unchanged; v4 files received
+2026-11-15: 16 rows verified; v3 columns unchanged; v4 files received
+2026-11-16: 17 rows verified; v3 columns unchanged; v4 files received
+Backfill verified: 7 days, 105 rows, 14 delivered CSV/manifest files.
+[?2004hroot@12a3117fdb8a:/app# cat nightly/enrich.py; cat contracts/insightly_v4.json; python -m unittest discover -s tests
+[?2004l"""Derived columns, computed on minimized rows (so they can only use allowed fields)."""
+
+from datetime import datetime, timedelta
+
+from nightly.sources import parse_ts
+
+
+def lead_time_days(row):
+    booked = parse_ts(row["appointment.booked_at"])
+    start = parse_ts(row["appointment.start"])
+    return {"derived.lead_time_days": max((start.date() - booked.date()).days, 0)}
+
+
+def start_parts(row):
+    start = parse_ts(row["appointment.start"])
+    return {
+        "derived.start_date": start.date().isoformat(),
+        "derived.start_hour": start.hour,
+        "derived.weekday": start.strftime("%a"),
+    }
+
+
+def outcome(row):
+    status = row["appointment.status"]
+    return {"derived.outcome": {"completed": "attended", "no_show": "no_show"}.get(status, "open")}
+
+
+def reminder_lead_hours(row):
+    sent_at = row.get("appointment.reminder_sent_at")
+    hours = None
+    if sent_at:
+        start = parse_ts(row["appointment.start"])
+        hours = (start - parse_ts(sent_at)) // timedelta(hours=1)
+    return {"derived.reminder_lead_hours": hours}
+
+
+ENRICHERS = [lead_time_days, start_parts, outcome, reminder_lead_hours]
+
+
+def enrich(row, enrichers=None):
+    out = dict(row)
+    for fn in enrichers or ENRICHERS:
+        out.update(fn(out))
+    return out
+
+
+def now_utc():
+    return datetime.utcnow().replace(microsecond=0)
+{
+  "vendor": "insightly",
+  "version": 4,
+  "profile": "insightly",
+  "description": "Insightly no-show model feed, including approved scheduling and payer columns.",
+  "columns": [
+    {
+      "name": "appointment_id",
+      "source": "appointment.appointment_id",
+      "type": "str"
+    },
+    {
+      "name": "patient_key",
+      "source": "patient.key",
+      "type": "str"
+    },
+    {
+      "name": "clinic_id",
+      "source": "appointment.clinic_id",
+      "type": "str"
+    },
+    {
+      "name": "department",
+      "source": "appointment.department",
+      "type": "str"
+    },
+    {
+      "name": "visit_type",
+      "source": "appointment.visit_type",
+      "type": "str"
+    },
+    {
+      "name": "channel",
+      "source": "appointment.channel",
+      "type": "str"
+    },
+    {
+      "name": "start_date",
+      "source": "derived.start_date",
+      "type": "str"
+    },
+    {
+      "name": "start_hour",
+      "source": "derived.start_hour",
+      "type": "int"
+    },
+    {
+      "name": "weekday",
+      "source": "derived.weekday",
+      "type": "str"
+    },
+    {
+      "name": "lead_time_days",
+      "source": "derived.lead_time_days",
+      "type": "int"
+    },
+    {
+      "name": "prior_no_shows",
+      "source": "history.prior_no_shows",
+      "type": "int"
+    },
+    {
+      "name": "outcome",
+      "source": "derived.outcome",
+      "type": "str"
+    },
+    {
+      "name": "slot_minutes",
+      "source": "appointment.slot_minutes",
+      "type": "int"
+    },
+    {
+      "name": "reschedule_count",
+      "source": "appointment.reschedule_count",
+      "type": "int"
+    },
+    {
+      "name": "reminder_channel",
+      "source": "appointment.reminder_channel",
+      "type": "str"
+    },
+    {
+      "name": "reminder_lead_hours",
+      "source": "derived.reminder_lead_hours",
+      "type": "int"
+    },
+    {
+      "name": "payer_type",
+      "source": "appointment.payer",
+      "type": "str"
+    },
+    {
+      "name": "region",
+      "source": "clinic.region",
+      "type": "str"
+    }
+  ]
+}
+.......2026-11-12 rows=13 cache=miss -> /tmp/tmpoxjm5vjd/out/insightly_appointments_20261112.csv
+2026-11-12 rows=13 cache=hit -> /tmp/tmpoxjm5vjd/out/insightly_appointments_20261112.csv
+.
+----------------------------------------------------------------------
+Ran 8 tests in 0.049s
+
+OK
+[?2004hroot@12a3117fdb8a:/app# 

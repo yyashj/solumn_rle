@@ -1,0 +1,15 @@
+{
+  "id": "evt_1Nq0003Xa",
+  "type": "payment.refunded",
+  "created": 1763300291,
+  "data": {
+    "object": {
+      "id": "pi_71924865",
+      "amount": 12837,
+      "currency": "inr",
+      "merchant": "m_orbit",
+      "client_secret": "pi_71924865_secret_WbCTmAdPZkFfjNpfDYJPwLy3",
+      "object": "payment_intent"
+    }
+  }
+}

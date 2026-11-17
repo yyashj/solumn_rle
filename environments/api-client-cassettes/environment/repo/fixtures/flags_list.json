@@ -1,0 +1,23 @@
+{
+  "interactions": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8777/v1/flags"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "flags": [
+            {"key": "beta-dashboard", "enabled": true},
+            {"key": "new-billing", "enabled": false},
+            {"key": "dark-mode", "enabled": true}
+          ]
+        }
+      }
+    }
+  ]
+}

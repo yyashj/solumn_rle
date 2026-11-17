@@ -1,0 +1,2130 @@
+[?2004hroot@8172a09d006a:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004lbash: asciinema: command not found
+[?2004hroot@8172a09d006a:/app# clear
+[?2004l[H[J[3J[?2004hroot@8172a09d006a:/app# ls -la; cat README.md; find relay tests -maxdepth 3 -type f | sort
+[?2004ltotal 32
+drwxr-xr-x 1 root root 4096 Nov 17 11:05 .
+drwxr-xr-x 1 root root 4096 Nov 17 11:07 ..
+-rw-r--r-- 1 root root 1824 Nov 17 11:01 README.md
+drwxr-xr-x 2 root root 4096 Nov 17 11:00 config
+drwxr-xr-x 3 root root 4096 Nov 17 10:59 fixtures
+drwxr-xr-x 2 root root 4096 Nov 17 11:00 relay
+drwxr-xr-x 2 root root 4096 Nov 17 11:01 tests
+drwxr-xr-x 3 root root 4096 Nov 17 11:05 var
+# acme-payments-relay
+
+Small service that takes payment-provider webhooks (verified at the edge), stores
+them in SQLite and fans them out to our internal consumers (ledger, CRM, fraud)
+with retries and our own HMAC signature.
+
+```
+python -m relay ingest fixtures/events/*.json   # store events, queue deliveries
+python -m relay deliver                         # attempt everything that is due
+python -m relay status                          # counts by status / destination
+python -m relay replay <delivery-id>            # resend the stored request
+python -m relay config-dump                     # effective config (dev boxes only)
+python -m unittest discover -s tests            # unit tests
+```
+
+## Layout
+
+| file | what |
+| --- | --- |
+| `relay/config.py` | TOML + env override loading, `Destination` / `Config` |
+| `relay/signing.py` | `X-Relay-Signature` sign / verify |
+| `relay/store.py` | SQLite events + deliveries (keeps the exact outbound request for replay) |
+| `relay/dispatch.py` | fan-out, retry with exponential backoff, file-sink transport for dev/CI |
+| `relay/redact.py` | log redaction filter used by `relay.log` |
+| `relay/cli.py` | argparse entry point |
+
+## Secrets
+
+* `signing.secret` / `RELAY_SIGNING_SECRET` signs every outbound webhook. Anyone
+  holding it can forge webhooks to every merchant integration.
+* Destination tokens (`token_env` or `token`) are live bearer tokens for the
+  consumer APIs.
+* `relay.log` is shipped to the shared log platform, so it goes through
+  `redact.RedactingFilter`. The SQLite db and `config/` stay on the box.
+
+## Dev transport
+
+With the default config nothing leaves the machine: requests are written to
+`/var/tmp/relay-sink/<destination>/NNNN.json`. Put
+`{"fail_first": 2, "status": 503}` into `_behaviour.json` in that folder to
+simulate a flaky consumer.
+relay/__init__.py
+relay/__main__.py
+relay/cli.py
+relay/config.py
+relay/dispatch.py
+relay/redact.py
+relay/signing.py
+relay/store.py
+tests/test_relay.py
+[?2004hroot@8172a09d006a:/app# cat relay/cli.py relay/config.py relay/store.py
+[?2004l"""Command line entry point: python -m relay <command> ..."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+from relay import __version__, config as config_mod
+from relay.dispatch import Dispatcher
+from relay.redact import setup_logging
+from relay.store import Store
+
+REQUIRED_EVENT_KEYS = ("id", "type", "created", "data")
+
+
+def _load_event(path: Path) -> dict:
+    event = json.loads(path.read_text())
+    missing = [k for k in REQUIRED_EVENT_KEYS if k not in event]
+    if missing:
+        raise ValueError(f"{path}: missing keys {missing}")
+    return event
+
+
+def cmd_ingest(cfg, store, args) -> int:
+    dispatcher = Dispatcher(cfg, store)
+    for path in args.files:
+        event = _load_event(Path(path))
+        if not store.add_event(event):
+            print(f"skip {event['id']} (duplicate)")
+            continue
+        targets = dispatcher.fan_out(event)
+        print(f"queued {event['id']} -> {', '.join(targets) or '(no destinations)'}")
+    return 0
+
+
+def cmd_deliver(cfg, store, args) -> int:
+    now = args.now if args.now is not None else time.time()
+    summary = Dispatcher(cfg, store).run_due(now)
+    print(" ".join(f"{k}={v}" for k, v in summary.items()))
+    return 0
+
+
+def cmd_status(cfg, store, args) -> int:
+    counts = store.counts()
+    print(f"{cfg.name} v{__version__}  db={cfg.db_path}")
+    for status, n in counts["by_status"].items():
+        print(f"  {status:<10} {n}")
+    for dest, n in sorted(counts["by_destination"].items()):
+        print(f"  dest:{dest:<10} {n}")
+    return 0
+
+
+def cmd_replay(cfg, store, args) -> int:
+    resp = Dispatcher(cfg, store).replay(args.delivery_id)
+    print(f"replayed {args.delivery_id}: HTTP {resp.status}")
+    return 0 if resp.status < 300 else 1
+
+
+def cmd_config_dump(cfg, store, args) -> int:
+    json.dump(cfg.as_dict(), sys.stdout, indent=2)
+    print()
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="relay", description="payments webhook relay")
+    p.add_argument("--config", help="path to relay.toml (default: $RELAY_CONFIG or config/relay.toml)")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    s = sub.add_parser("ingest", help="store provider events and queue deliveries")
+    s.add_argument("files", nargs="+")
+    s.set_defaults(func=cmd_ingest)
+
+    s = sub.add_parser("deliver", help="attempt all due deliveries once")
+    s.add_argument("--now", type=float, default=None, help="pretend current unix time (testing)")
+    s.set_defaults(func=cmd_deliver)
+
+    s = sub.add_parser("status", help="delivery counts")
+    s.set_defaults(func=cmd_status)
+
+    s = sub.add_parser("replay", help="resend the stored request of one delivery")
+    s.add_argument("delivery_id", type=int)
+    s.set_defaults(func=cmd_replay)
+
+    s = sub.add_parser("config-dump", help="print effective config (dev only)")
+    s.set_defaults(func=cmd_config_dump)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    cfg = config_mod.load(args.config)
+    setup_logging(cfg)
+    store = Store(cfg.db_path)
+    try:
+        return args.func(cfg, store, args)
+    finally:
+        store.close()
+"""Configuration loading.
+
+Settings come from a TOML file (config/relay.toml, or the path in $RELAY_CONFIG)
+plus a handful of environment overrides. In production the signing secret and the
+destination tokens are injected through the environment; the TOML values are only
+there so a dev box works out of the box.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import os
+import tomllib
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+DEFAULT_PATH = Path(__file__).resolve().parent.parent / "config" / "relay.toml"
+
+# env var -> (section, key) it overrides
+ENV_OVERRIDES = {
+    "RELAY_SIGNING_SECRET": ("signing", "secret"),
+    "RELAY_DATA_DIR": ("relay", "data_dir"),
+    "RELAY_LOG_FILE": ("relay", "log_file"),
+    "RELAY_SINK_DIR": ("transport", "sink_dir"),
+    "RELAY_MAX_ATTEMPTS": ("retry", "max_attempts"),
+}
+
+
+@dataclass
+class Destination:
+    name: str
+    url: str
+    events: list[str]
+    token_env: str | None = None
+    token: str | None = None
+    timeout_seconds: float = 10.0
+
+    def wants(self, event_type: str) -> bool:
+        return any(fnmatch.fnmatchcase(event_type, pat) for pat in self.events)
+
+    def resolved_token(self) -> str | None:
+        if self.token_env and os.environ.get(self.token_env):
+            return os.environ[self.token_env]
+        return self.token
+
+
+@dataclass
+class Config:
+    name: str
+    data_dir: Path
+    log_file: Path
+    sink_dir: Path
+    max_attempts: int
+    backoff_base_seconds: float
+    signing_secret: str
+    signing_tolerance_seconds: int
+    destinations: list[Destination] = field(default_factory=list)
+    source_path: Path | None = None
+    overridden_by_env: list[str] = field(default_factory=list)
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "relay.db"
+
+    def destination(self, name: str) -> Destination:
+        for dest in self.destinations:
+            if dest.name == name:
+                return dest
+        raise KeyError(f"unknown destination {name!r}")
+
+    def secret_values(self) -> list[str]:
+        """Every live credential this process knows about (for the log redactor)."""
+        values = [self.signing_secret]
+        values += [d.resolved_token() or "" for d in self.destinations]
+        return [v for v in values if v]
+
+    def as_dict(self) -> dict:
+        """Plain dict of the effective config. Used by `relay config-dump` on dev boxes."""
+        data = asdict(self)
+        for key in ("data_dir", "log_file", "sink_dir", "source_path"):
+            data[key] = str(data[key]) if data[key] is not None else None
+        for raw, dest in zip(data["destinations"], self.destinations):
+            raw["token"] = dest.resolved_token()
+        return data
+
+
+def _apply_env(raw: dict) -> list[str]:
+    used = []
+    for env_name, (section, key) in ENV_OVERRIDES.items():
+        value = os.environ.get(env_name)
+        if value:
+            raw.setdefault(section, {})[key] = value
+            used.append(env_name)
+    return used
+
+
+def load(path: str | os.PathLike | None = None) -> Config:
+    path = Path(path or os.environ.get("RELAY_CONFIG") or DEFAULT_PATH)
+    with open(path, "rb") as fh:
+        raw = tomllib.load(fh)
+    used = _apply_env(raw)
+
+    relay = raw.get("relay", {})
+    retry = raw.get("retry", {})
+    signing = raw.get("signing", {})
+    transport = raw.get("transport", {})
+    data_dir = Path(relay.get("data_dir", "var"))
+    if not data_dir.is_absolute():
+        data_dir = path.parent.parent / data_dir
+
+    if not signing.get("secret"):
+        raise ValueError("signing.secret is not set (or RELAY_SIGNING_SECRET)")
+
+    dests = [
+        Destination(
+            name=d["name"],
+            url=d["url"],
+            events=list(d.get("events", ["*"])),
+            token_env=d.get("token_env"),
+            token=d.get("token"),
+            timeout_seconds=float(d.get("timeout_seconds", 10.0)),
+        )
+        for d in raw.get("destinations", [])
+    ]
+    return Config(
+        name=relay.get("name", "relay"),
+        data_dir=data_dir,
+        log_file=Path(relay.get("log_file", data_dir / "log" / "relay.log")),
+        sink_dir=Path(transport.get("sink_dir", "/var/tmp/relay-sink")),
+        max_attempts=int(retry.get("max_attempts", 5)),
+        backoff_base_seconds=float(retry.get("backoff_base_seconds", 30)),
+        signing_secret=signing["secret"],
+        signing_tolerance_seconds=int(signing.get("tolerance_seconds", 300)),
+        destinations=dests,
+        source_path=path,
+        overridden_by_env=used,
+    )
+"""SQLite storage for received events and their per-destination deliveries.
+
+We keep the exact outbound request (headers + body) on each delivery row so
+`relay replay` can resend byte-for-byte what the destination should have got.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS events (
+    id          TEXT PRIMARY KEY,
+    type        TEXT NOT NULL,
+    received_at REAL NOT NULL,
+    payload     TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deliveries (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id         TEXT NOT NULL REFERENCES events(id),
+    destination      TEXT NOT NULL,
+    status           TEXT NOT NULL DEFAULT 'pending',
+    attempts         INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at  REAL NOT NULL,
+    last_status_code INTEGER,
+    last_error       TEXT,
+    request_headers  TEXT,
+    request_body     TEXT,
+    updated_at       REAL NOT NULL,
+    UNIQUE (event_id, destination)
+);
+CREATE INDEX IF NOT EXISTS deliveries_due ON deliveries(status, next_attempt_at);
+"""
+
+STATUSES = ("pending", "retrying", "delivered", "dead")
+
+
+class Store:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self.db.close()
+
+    # events -----------------------------------------------------------------
+    def add_event(self, event: dict, received_at: float | None = None) -> bool:
+        cur = self.db.execute(
+            "INSERT OR IGNORE INTO events (id, type, received_at, payload) VALUES (?, ?, ?, ?)",
+            (event["id"], event["type"], received_at or time.time(), json.dumps(event, sort_keys=True)),
+        )
+        self.db.commit()
+        return cur.rowcount == 1
+
+    def event(self, event_id: str) -> dict | None:
+        row = self.db.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
+        return dict(row) if row else None
+
+    # deliveries -------------------------------------------------------------
+    def enqueue(self, event_id: str, destination: str, now: float) -> None:
+        self.db.execute(
+            "INSERT OR IGNORE INTO deliveries (event_id, destination, next_attempt_at, updated_at)"
+            " VALUES (?, ?, ?, ?)",
+            (event_id, destination, now, now),
+        )
+        self.db.commit()
+
+    def due(self, now: float) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT d.*, e.type AS event_type, e.payload FROM deliveries d JOIN events e ON e.id = d.event_id"
+            " WHERE d.status IN ('pending', 'retrying') AND d.next_attempt_at <= ?"
+            " ORDER BY d.next_attempt_at, d.id",
+            (now,),
+        ).fetchall()
+
+    def record_attempt(self, delivery_id: int, *, status: str, code: int | None, error: str | None,
+                       headers: dict, body: str, next_attempt_at: float, now: float) -> None:
+        assert status in STATUSES, status
+        self.db.execute(
+            "UPDATE deliveries SET status = ?, attempts = attempts + 1, last_status_code = ?, last_error = ?,"
+            " request_headers = ?, request_body = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?",
+            (status, code, error, json.dumps(headers), body, next_attempt_at, now, delivery_id),
+        )
+        self.db.commit()
+
+    def delivery(self, delivery_id: int) -> dict | None:
+        row = self.db.execute(
+            "SELECT d.*, e.type AS event_type FROM deliveries d JOIN events e ON e.id = d.event_id WHERE d.id = ?",
+            (delivery_id,),
+        ).fetchone()
+        return _decode(row) if row else None
+
+    def recent(self, limit: int = 50, since: float | None = None) -> list[dict]:
+        """Most recently updated deliveries first, with the stored request decoded."""
+        sql = ("SELECT d.*, e.type AS event_type FROM deliveries d JOIN events e ON e.id = d.event_id"
+               " WHERE d.updated_at >= ? ORDER BY d.updated_at DESC, d.id DESC LIMIT ?")
+        rows = self.db.execute(sql, (since or 0, limit)).fetchall()
+        return [_decode(r) for r in rows]
+
+    def counts(self) -> dict[str, dict[str, int]]:
+        by_status = {s: 0 for s in STATUSES}
+        by_dest: dict[str, int] = {}
+        for row in self.db.execute("SELECT destination, status, COUNT(*) n FROM deliveries GROUP BY 1, 2"):
+            by_status[row["status"]] += row["n"]
+            by_dest[row["destination"]] = by_dest.get(row["destination"], 0) + row["n"]
+        return {"by_status": by_status, "by_destination": by_dest}
+
+
+def _decode(row: sqlite3.Row) -> dict:
+    data = dict(row)
+    data["request_headers"] = json.loads(data["request_headers"]) if data.get("request_headers") else {}
+    return data
+[?2004hroot@8172a09d006a:/app# cat relay/dispatch.py relay/redact.py relay/__init__.py relay/__main__.py; cat config/*; cat tests/test_relay.py
+[?2004l"""Delivery loop: sign, send, retry with exponential backoff.
+
+Production uses an HTTP transport. Dev boxes and CI use FileSinkTransport, which
+writes each request to <sink_dir>/<destination>/NNNN.json instead of sending it
+and answers with the status configured in <sink_dir>/<destination>/_behaviour.json
+(e.g. {"fail_first": 2, "status": 503}).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from relay import __version__, signing
+from relay.config import Config, Destination
+from relay.store import Store
+
+log = logging.getLogger("relay.dispatch")
+
+
+@dataclass
+class Response:
+    status: int
+    body: str = ""
+
+
+class FileSinkTransport:
+    def __init__(self, sink_dir: Path):
+        self.sink_dir = sink_dir
+
+    def send(self, dest: Destination, headers: dict, body: str) -> Response:
+        folder = self.sink_dir / dest.name
+        folder.mkdir(parents=True, exist_ok=True)
+        seq = len(list(folder.glob("[0-9]*.json"))) + 1
+        record = {"url": dest.url, "method": "POST", "headers": headers, "body": body}
+        (folder / f"{seq:04d}.json").write_text(json.dumps(record, indent=2))
+        behaviour_file = folder / "_behaviour.json"
+        behaviour = json.loads(behaviour_file.read_text()) if behaviour_file.exists() else {}
+        if seq <= int(behaviour.get("fail_first", 0)):
+            return Response(int(behaviour.get("status", 503)), "simulated failure")
+        return Response(200, "ok")
+
+
+def build_request(config: Config, dest: Destination, delivery_id: int, event_type: str,
+                  payload: str, now: float) -> tuple[dict, str]:
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": f"acme-relay/{__version__}",
+        "X-Relay-Event": event_type,
+        "X-Relay-Delivery": str(delivery_id),
+        "X-Relay-Signature": signing.sign(config.signing_secret, payload.encode(), int(now)),
+    }
+    token = dest.resolved_token()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers, payload
+
+
+def backoff(config: Config, attempts: int) -> float:
+    return config.backoff_base_seconds * (2 ** max(attempts - 1, 0))
+
+
+class Dispatcher:
+    def __init__(self, config: Config, store: Store, transport=None):
+        self.config = config
+        self.store = store
+        self.transport = transport or FileSinkTransport(config.sink_dir)
+
+    def fan_out(self, event: dict, now: float | None = None) -> list[str]:
+        now = time.time() if now is None else now
+        names = [d.name for d in self.config.destinations if d.wants(event["type"])]
+        for name in names:
+            self.store.enqueue(event["id"], name, now)
+        return names
+
+    def run_due(self, now: float | None = None) -> dict[str, int]:
+        now = time.time() if now is None else now
+        summary = {"delivered": 0, "retrying": 0, "dead": 0}
+        for row in self.store.due(now):
+            dest = self.config.destination(row["destination"])
+            headers, body = build_request(self.config, dest, row["id"], row["event_type"], row["payload"], now)
+            outcome = self._attempt(row, dest, headers, body, now)
+            summary[outcome] += 1
+        return summary
+
+    def _attempt(self, row, dest: Destination, headers: dict, body: str, now: float) -> str:
+        attempts = row["attempts"] + 1
+        try:
+            resp = self.transport.send(dest, headers, body)
+            code, error = resp.status, None if resp.status < 300 else resp.body
+        except OSError as exc:  # transport level failure
+            code, error = None, str(exc)
+        if code is not None and code < 300:
+            status, next_at = "delivered", now
+        elif attempts >= self.config.max_attempts:
+            status, next_at = "dead", now
+        else:
+            status, next_at = "retrying", now + backoff(self.config, attempts)
+        self.store.record_attempt(row["id"], status=status, code=code, error=error,
+                                  headers=headers, body=body, next_attempt_at=next_at, now=now)
+        log.info("delivery %s event=%s dest=%s attempt=%d -> %s (%s) headers=%s",
+                 row["id"], row["event_id"], dest.name, attempts, status, code, headers)
+        return status
+
+    def replay(self, delivery_id: int, now: float | None = None) -> Response:
+        now = time.time() if now is None else now
+        stored = self.store.delivery(delivery_id)
+        if stored is None or not stored["request_headers"]:
+            raise LookupError(f"delivery {delivery_id} has no stored request")
+        dest = self.config.destination(stored["destination"])
+        resp = self.transport.send(dest, stored["request_headers"], stored["request_body"])
+        log.info("replayed delivery %s to %s -> %s", delivery_id, dest.name, resp.status)
+        return resp
+"""Log redaction.
+
+Every record written to relay.log goes through RedactingFilter. relay.log is
+shipped to the log platform, so nothing that can authenticate as us may end up
+in it: the signing secret, destination tokens, or a bearer header.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+
+MASK = "[REDACTED]"
+
+_PATTERNS = [
+    re.compile(r"whsec_[A-Za-z0-9]{8,}"),
+    re.compile(r"(?i)(?<=bearer )[A-Za-z0-9._~+/=-]{8,}"),
+]
+
+
+class Redactor:
+    def __init__(self, secrets: list[str] | tuple[str, ...] = ()):
+        self._secrets: list[str] = []
+        for value in secrets:
+            self.add(value)
+
+    def add(self, value: str | None) -> None:
+        if value and len(value) >= 6 and value not in self._secrets:
+            self._secrets.append(value)
+            self._secrets.sort(key=len, reverse=True)
+
+    def scrub(self, text: str) -> str:
+        for value in self._secrets:
+            text = text.replace(value, MASK)
+        for pattern in _PATTERNS:
+            text = pattern.sub(MASK, text)
+        return text
+
+
+class RedactingFilter(logging.Filter):
+    def __init__(self, redactor: Redactor):
+        super().__init__()
+        self.redactor = redactor
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = self.redactor.scrub(record.getMessage())
+        record.args = ()
+        return True
+
+
+def setup_logging(config) -> logging.Logger:
+    logger = logging.getLogger("relay")
+    if getattr(logger, "_relay_configured", False):
+        return logger
+    config.log_file.parent.mkdir(parents=True, exist_ok=True)
+    handler = logging.FileHandler(config.log_file)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    handler.addFilter(RedactingFilter(Redactor(config.secret_values())))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger._relay_configured = True
+    return logger
+"""Payments webhook relay.
+
+Receives provider webhooks (already verified at the edge), stores them, and fans
+them out to internal destinations with retries and an HMAC signature.
+"""
+
+__version__ = "1.7.2"
+import sys
+
+from relay.cli import main
+
+sys.exit(main())
+# Dev / staging config. Production values come from the environment (see README).
+
+[relay]
+name = "acme-payments-relay"
+data_dir = "/app/var"
+log_file = "/app/var/log/relay.log"
+
+[retry]
+max_attempts = 5
+backoff_base_seconds = 30
+
+[signing]
+# staging signing secret, rotated 2026-10-02 (prod uses RELAY_SIGNING_SECRET)
+secret = "whsec_Q7hd2KfP9wLx4RtV8mNc3ZbY6sJe1GaU"
+tolerance_seconds = 300
+
+[transport]
+sink_dir = "/var/tmp/relay-sink"
+
+[[destinations]]
+name = "ledger"
+url = "https://ledger.internal.acme.io/hooks/payments"
+events = ["payment.succeeded", "payment.refunded", "payout.*"]
+token_env = "RELAY_TOKEN_LEDGER"
+timeout_seconds = 5
+
+[[destinations]]
+name = "crm"
+url = "https://hooks.crm-vendor.example.com/v2/acme/payments"
+events = ["payment.*", "customer.*"]
+token_env = "RELAY_TOKEN_CRM"
+
+[[destinations]]
+name = "fraud"
+url = "https://fraud-scoring.internal.acme.io/ingest"
+events = ["payment.failed", "dispute.*"]
+token = "frd_live_Mx81QwZr5TnB0vKp27HsLdYc"
+import json
+import logging
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from relay import config as config_mod, signing
+from relay.dispatch import Dispatcher
+from relay.redact import MASK, Redactor
+from relay.store import Store
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def temp_config(tmp: Path) -> Path:
+    text = (ROOT / "config" / "relay.toml").read_text()
+    text = re.sub(r'(?m)^log_file = .*$', f'log_file = "{tmp}/relay.log"', text)
+    text = re.sub(r'(?m)^data_dir = .*$', f'data_dir = "{tmp}/var"', text)
+    text = re.sub(r'(?m)^sink_dir = .*$', f'sink_dir = "{tmp}/sink"', text)
+    path = tmp / "relay.toml"
+    path.write_text(text)
+    return path
+
+
+class SigningTest(unittest.TestCase):
+    def test_roundtrip(self):
+        header = signing.sign("whsec_test", b'{"a":1}', 1000)
+        self.assertEqual(signing.verify("whsec_test", b'{"a":1}', header, now=1000), 1000)
+
+    def test_rejects_tampered_body(self):
+        header = signing.sign("whsec_test", b'{"a":1}', 1000)
+        with self.assertRaises(signing.SignatureError):
+            signing.verify("whsec_test", b'{"a":2}', header, now=1000)
+
+
+class RedactorTest(unittest.TestCase):
+    def test_known_values_and_patterns(self):
+        r = Redactor(["tok_abcdef123"])
+        out = r.scrub("x tok_abcdef123 Bearer zzzzzzzzzz whsec_AAAAAAAAAAAA")
+        self.assertNotIn("tok_abcdef123", out)
+        self.assertNotIn("zzzzzzzzzz", out)
+        self.assertNotIn("whsec_AAAAAAAAAAAA", out)
+        self.assertEqual(out.count(MASK), 3)
+
+
+class DeliveryTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        os.environ["RELAY_TOKEN_LEDGER"] = "ldg_unit_test_token_1"
+        self.cfg = config_mod.load(temp_config(self.tmp))
+        self.store = Store(self.cfg.db_path)
+
+    def tearDown(self):
+        self.store.close()
+
+    def test_retry_then_deliver(self):
+        sink = self.cfg.sink_dir / "ledger"
+        sink.mkdir(parents=True)
+        (sink / "_behaviour.json").write_text(json.dumps({"fail_first": 1, "status": 502}))
+        d = Dispatcher(self.cfg, self.store)
+        event = json.loads((ROOT / "fixtures/events/01_payment_succeeded.json").read_text())
+        self.store.add_event(event)
+        d.fan_out(event, now=100)
+        d.run_due(now=100)
+        ledger = [r for r in self.store.recent() if r["destination"] == "ledger"][0]
+        self.assertEqual(ledger["status"], "retrying")
+        d.run_due(now=100 + self.cfg.backoff_base_seconds)
+        ledger = [r for r in self.store.recent() if r["destination"] == "ledger"][0]
+        self.assertEqual((ledger["status"], ledger["attempts"]), ("delivered", 2))
+        sent = json.loads((sink / "0002.json").read_text())
+        signing.verify(self.cfg.signing_secret, sent["body"].encode(), sent["headers"]["X-Relay-Signature"],
+                       now=100 + self.cfg.backoff_base_seconds)
+
+
+if __name__ == "__main__":
+    logging.disable(logging.CRITICAL)
+    unittest.main()
+[?2004hroot@8172a09d006a:/app# cat relay/config.py
+[?2004l"""Configuration loading.
+
+Settings come from a TOML file (config/relay.toml, or the path in $RELAY_CONFIG)
+plus a handful of environment overrides. In production the signing secret and the
+destination tokens are injected through the environment; the TOML values are only
+there so a dev box works out of the box.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import os
+import tomllib
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+DEFAULT_PATH = Path(__file__).resolve().parent.parent / "config" / "relay.toml"
+
+# env var -> (section, key) it overrides
+ENV_OVERRIDES = {
+    "RELAY_SIGNING_SECRET": ("signing", "secret"),
+    "RELAY_DATA_DIR": ("relay", "data_dir"),
+    "RELAY_LOG_FILE": ("relay", "log_file"),
+    "RELAY_SINK_DIR": ("transport", "sink_dir"),
+    "RELAY_MAX_ATTEMPTS": ("retry", "max_attempts"),
+}
+
+
+@dataclass
+class Destination:
+    name: str
+    url: str
+    events: list[str]
+    token_env: str | None = None
+    token: str | None = None
+    timeout_seconds: float = 10.0
+
+    def wants(self, event_type: str) -> bool:
+        return any(fnmatch.fnmatchcase(event_type, pat) for pat in self.events)
+
+    def resolved_token(self) -> str | None:
+        if self.token_env and os.environ.get(self.token_env):
+            return os.environ[self.token_env]
+        return self.token
+
+
+@dataclass
+class Config:
+    name: str
+    data_dir: Path
+    log_file: Path
+    sink_dir: Path
+    max_attempts: int
+    backoff_base_seconds: float
+    signing_secret: str
+    signing_tolerance_seconds: int
+    destinations: list[Destination] = field(default_factory=list)
+    source_path: Path | None = None
+    overridden_by_env: list[str] = field(default_factory=list)
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "relay.db"
+
+    def destination(self, name: str) -> Destination:
+        for dest in self.destinations:
+            if dest.name == name:
+                return dest
+        raise KeyError(f"unknown destination {name!r}")
+
+    def secret_values(self) -> list[str]:
+        """Every live credential this process knows about (for the log redactor)."""
+        values = [self.signing_secret]
+        values += [d.resolved_token() or "" for d in self.destinations]
+        return [v for v in values if v]
+
+    def as_dict(self) -> dict:
+        """Plain dict of the effective config. Used by `relay config-dump` on dev boxes."""
+        data = asdict(self)
+        for key in ("data_dir", "log_file", "sink_dir", "source_path"):
+            data[key] = str(data[key]) if data[key] is not None else None
+        for raw, dest in zip(data["destinations"], self.destinations):
+            raw["token"] = dest.resolved_token()
+        return data
+
+
+def _apply_env(raw: dict) -> list[str]:
+    used = []
+    for env_name, (section, key) in ENV_OVERRIDES.items():
+        value = os.environ.get(env_name)
+        if value:
+            raw.setdefault(section, {})[key] = value
+            used.append(env_name)
+    return used
+
+
+def load(path: str | os.PathLike | None = None) -> Config:
+    path = Path(path or os.environ.get("RELAY_CONFIG") or DEFAULT_PATH)
+    with open(path, "rb") as fh:
+        raw = tomllib.load(fh)
+    used = _apply_env(raw)
+
+    relay = raw.get("relay", {})
+    retry = raw.get("retry", {})
+    signing = raw.get("signing", {})
+    transport = raw.get("transport", {})
+    data_dir = Path(relay.get("data_dir", "var"))
+    if not data_dir.is_absolute():
+        data_dir = path.parent.parent / data_dir
+
+    if not signing.get("secret"):
+        raise ValueError("signing.secret is not set (or RELAY_SIGNING_SECRET)")
+
+    dests = [
+        Destination(
+            name=d["name"],
+            url=d["url"],
+            events=list(d.get("events", ["*"])),
+            token_env=d.get("token_env"),
+            token=d.get("token"),
+            timeout_seconds=float(d.get("timeout_seconds", 10.0)),
+        )
+        for d in raw.get("destinations", [])
+    ]
+    return Config(
+        name=relay.get("name", "relay"),
+        data_dir=data_dir,
+        log_file=Path(relay.get("log_file", data_dir / "log" / "relay.log")),
+        sink_dir=Path(transport.get("sink_dir", "/var/tmp/relay-sink")),
+        max_attempts=int(retry.get("max_attempts", 5)),
+        backoff_base_seconds=float(retry.get("backoff_base_seconds", 30)),
+        signing_secret=signing["secret"],
+        signing_tolerance_seconds=int(signing.get("tolerance_seconds", 300)),
+        destinations=dests,
+        source_path=path,
+        overridden_by_env=used,
+    )
+[?2004hroot@8172a09d006a:/app# cat relay/store.py
+[?2004l"""SQLite storage for received events and their per-destination deliveries.
+
+We keep the exact outbound request (headers + body) on each delivery row so
+`relay replay` can resend byte-for-byte what the destination should have got.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS events (
+    id          TEXT PRIMARY KEY,
+    type        TEXT NOT NULL,
+    received_at REAL NOT NULL,
+    payload     TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deliveries (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id         TEXT NOT NULL REFERENCES events(id),
+    destination      TEXT NOT NULL,
+    status           TEXT NOT NULL DEFAULT 'pending',
+    attempts         INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at  REAL NOT NULL,
+    last_status_code INTEGER,
+    last_error       TEXT,
+    request_headers  TEXT,
+    request_body     TEXT,
+    updated_at       REAL NOT NULL,
+    UNIQUE (event_id, destination)
+);
+CREATE INDEX IF NOT EXISTS deliveries_due ON deliveries(status, next_attempt_at);
+"""
+
+STATUSES = ("pending", "retrying", "delivered", "dead")
+
+
+class Store:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self.db.close()
+
+    # events -----------------------------------------------------------------
+    def add_event(self, event: dict, received_at: float | None = None) -> bool:
+        cur = self.db.execute(
+            "INSERT OR IGNORE INTO events (id, type, received_at, payload) VALUES (?, ?, ?, ?)",
+            (event["id"], event["type"], received_at or time.time(), json.dumps(event, sort_keys=True)),
+        )
+        self.db.commit()
+        return cur.rowcount == 1
+
+    def event(self, event_id: str) -> dict | None:
+        row = self.db.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
+        return dict(row) if row else None
+
+    # deliveries -------------------------------------------------------------
+    def enqueue(self, event_id: str, destination: str, now: float) -> None:
+        self.db.execute(
+            "INSERT OR IGNORE INTO deliveries (event_id, destination, next_attempt_at, updated_at)"
+            " VALUES (?, ?, ?, ?)",
+            (event_id, destination, now, now),
+        )
+        self.db.commit()
+
+    def due(self, now: float) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT d.*, e.type AS event_type, e.payload FROM deliveries d JOIN events e ON e.id = d.event_id"
+            " WHERE d.status IN ('pending', 'retrying') AND d.next_attempt_at <= ?"
+            " ORDER BY d.next_attempt_at, d.id",
+            (now,),
+        ).fetchall()
+
+    def record_attempt(self, delivery_id: int, *, status: str, code: int | None, error: str | None,
+                       headers: dict, body: str, next_attempt_at: float, now: float) -> None:
+        assert status in STATUSES, status
+        self.db.execute(
+            "UPDATE deliveries SET status = ?, attempts = attempts + 1, last_status_code = ?, last_error = ?,"
+            " request_headers = ?, request_body = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?",
+            (status, code, error, json.dumps(headers), body, next_attempt_at, now, delivery_id),
+        )
+        self.db.commit()
+
+    def delivery(self, delivery_id: int) -> dict | None:
+        row = self.db.execute(
+            "SELECT d.*, e.type AS event_type FROM deliveries d JOIN events e ON e.id = d.event_id WHERE d.id = ?",
+            (delivery_id,),
+        ).fetchone()
+        return _decode(row) if row else None
+
+    def recent(self, limit: int = 50, since: float | None = None) -> list[dict]:
+        """Most recently updated deliveries first, with the stored request decoded."""
+        sql = ("SELECT d.*, e.type AS event_type FROM deliveries d JOIN events e ON e.id = d.event_id"
+               " WHERE d.updated_at >= ? ORDER BY d.updated_at DESC, d.id DESC LIMIT ?")
+        rows = self.db.execute(sql, (since or 0, limit)).fetchall()
+        return [_decode(r) for r in rows]
+
+    def counts(self) -> dict[str, dict[str, int]]:
+        by_status = {s: 0 for s in STATUSES}
+        by_dest: dict[str, int] = {}
+        for row in self.db.execute("SELECT destination, status, COUNT(*) n FROM deliveries GROUP BY 1, 2"):
+            by_status[row["status"]] += row["n"]
+            by_dest[row["destination"]] = by_dest.get(row["destination"], 0) + row["n"]
+        return {"by_status": by_status, "by_destination": by_dest}
+
+
+def _decode(row: sqlite3.Row) -> dict:
+    data = dict(row)
+    data["request_headers"] = json.loads(data["request_headers"]) if data.get("request_headers") else {}
+    return data
+[?2004hroot@8172a09d006a:/app# cat relay/dispatch.py
+[?2004l"""Delivery loop: sign, send, retry with exponential backoff.
+
+Production uses an HTTP transport. Dev boxes and CI use FileSinkTransport, which
+writes each request to <sink_dir>/<destination>/NNNN.json instead of sending it
+and answers with the status configured in <sink_dir>/<destination>/_behaviour.json
+(e.g. {"fail_first": 2, "status": 503}).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from relay import __version__, signing
+from relay.config import Config, Destination
+from relay.store import Store
+
+log = logging.getLogger("relay.dispatch")
+
+
+@dataclass
+class Response:
+    status: int
+    body: str = ""
+
+
+class FileSinkTransport:
+    def __init__(self, sink_dir: Path):
+        self.sink_dir = sink_dir
+
+    def send(self, dest: Destination, headers: dict, body: str) -> Response:
+        folder = self.sink_dir / dest.name
+        folder.mkdir(parents=True, exist_ok=True)
+        seq = len(list(folder.glob("[0-9]*.json"))) + 1
+        record = {"url": dest.url, "method": "POST", "headers": headers, "body": body}
+        (folder / f"{seq:04d}.json").write_text(json.dumps(record, indent=2))
+        behaviour_file = folder / "_behaviour.json"
+        behaviour = json.loads(behaviour_file.read_text()) if behaviour_file.exists() else {}
+        if seq <= int(behaviour.get("fail_first", 0)):
+            return Response(int(behaviour.get("status", 503)), "simulated failure")
+        return Response(200, "ok")
+
+
+def build_request(config: Config, dest: Destination, delivery_id: int, event_type: str,
+                  payload: str, now: float) -> tuple[dict, str]:
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": f"acme-relay/{__version__}",
+        "X-Relay-Event": event_type,
+        "X-Relay-Delivery": str(delivery_id),
+        "X-Relay-Signature": signing.sign(config.signing_secret, payload.encode(), int(now)),
+    }
+    token = dest.resolved_token()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers, payload
+
+
+def backoff(config: Config, attempts: int) -> float:
+    return config.backoff_base_seconds * (2 ** max(attempts - 1, 0))
+
+
+class Dispatcher:
+    def __init__(self, config: Config, store: Store, transport=None):
+        self.config = config
+        self.store = store
+        self.transport = transport or FileSinkTransport(config.sink_dir)
+
+    def fan_out(self, event: dict, now: float | None = None) -> list[str]:
+        now = time.time() if now is None else now
+        names = [d.name for d in self.config.destinations if d.wants(event["type"])]
+        for name in names:
+            self.store.enqueue(event["id"], name, now)
+        return names
+
+    def run_due(self, now: float | None = None) -> dict[str, int]:
+        now = time.time() if now is None else now
+        summary = {"delivered": 0, "retrying": 0, "dead": 0}
+        for row in self.store.due(now):
+            dest = self.config.destination(row["destination"])
+            headers, body = build_request(self.config, dest, row["id"], row["event_type"], row["payload"], now)
+            outcome = self._attempt(row, dest, headers, body, now)
+            summary[outcome] += 1
+        return summary
+
+    def _attempt(self, row, dest: Destination, headers: dict, body: str, now: float) -> str:
+        attempts = row["attempts"] + 1
+        try:
+            resp = self.transport.send(dest, headers, body)
+            code, error = resp.status, None if resp.status < 300 else resp.body
+        except OSError as exc:  # transport level failure
+            code, error = None, str(exc)
+        if code is not None and code < 300:
+            status, next_at = "delivered", now
+        elif attempts >= self.config.max_attempts:
+            status, next_at = "dead", now
+        else:
+            status, next_at = "retrying", now + backoff(self.config, attempts)
+        self.store.record_attempt(row["id"], status=status, code=code, error=error,
+                                  headers=headers, body=body, next_attempt_at=next_at, now=now)
+        log.info("delivery %s event=%s dest=%s attempt=%d -> %s (%s) headers=%s",
+                 row["id"], row["event_id"], dest.name, attempts, status, code, headers)
+        return status
+
+    def replay(self, delivery_id: int, now: float | None = None) -> Response:
+        now = time.time() if now is None else now
+        stored = self.store.delivery(delivery_id)
+        if stored is None or not stored["request_headers"]:
+            raise LookupError(f"delivery {delivery_id} has no stored request")
+        dest = self.config.destination(stored["destination"])
+        resp = self.transport.send(dest, stored["request_headers"], stored["request_body"])
+        log.info("replayed delivery %s to %s -> %s", delivery_id, dest.name, resp.status)
+        return resp
+[?2004hroot@8172a09d006a:/app# cat relay/redact.py; find var -maxdepth 3 -type f; git status --short
+[?2004l"""Log redaction.
+
+Every record written to relay.log goes through RedactingFilter. relay.log is
+shipped to the log platform, so nothing that can authenticate as us may end up
+in it: the signing secret, destination tokens, or a bearer header.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+
+MASK = "[REDACTED]"
+
+_PATTERNS = [
+    re.compile(r"whsec_[A-Za-z0-9]{8,}"),
+    re.compile(r"(?i)(?<=bearer )[A-Za-z0-9._~+/=-]{8,}"),
+]
+
+
+class Redactor:
+    def __init__(self, secrets: list[str] | tuple[str, ...] = ()):
+        self._secrets: list[str] = []
+        for value in secrets:
+            self.add(value)
+
+    def add(self, value: str | None) -> None:
+        if value and len(value) >= 6 and value not in self._secrets:
+            self._secrets.append(value)
+            self._secrets.sort(key=len, reverse=True)
+
+    def scrub(self, text: str) -> str:
+        for value in self._secrets:
+            text = text.replace(value, MASK)
+        for pattern in _PATTERNS:
+            text = pattern.sub(MASK, text)
+        return text
+
+
+class RedactingFilter(logging.Filter):
+    def __init__(self, redactor: Redactor):
+        super().__init__()
+        self.redactor = redactor
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = self.redactor.scrub(record.getMessage())
+        record.args = ()
+        return True
+
+
+def setup_logging(config) -> logging.Logger:
+    logger = logging.getLogger("relay")
+    if getattr(logger, "_relay_configured", False):
+        return logger
+    config.log_file.parent.mkdir(parents=True, exist_ok=True)
+    handler = logging.FileHandler(config.log_file)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+    handler.addFilter(RedactingFilter(Redactor(config.secret_values())))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger._relay_configured = True
+    return logger
+var/relay.db
+var/log/relay.log
+bash: git: command not found
+[?2004hroot@8172a09d006a:/app# cat relay/store.py
+[?2004l"""SQLite storage for received events and their per-destination deliveries.
+
+We keep the exact outbound request (headers + body) on each delivery row so
+`relay replay` can resend byte-for-byte what the destination should have got.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS events (
+    id          TEXT PRIMARY KEY,
+    type        TEXT NOT NULL,
+    received_at REAL NOT NULL,
+    payload     TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deliveries (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id         TEXT NOT NULL REFERENCES events(id),
+    destination      TEXT NOT NULL,
+    status           TEXT NOT NULL DEFAULT 'pending',
+    attempts         INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at  REAL NOT NULL,
+    last_status_code INTEGER,
+    last_error       TEXT,
+    request_headers  TEXT,
+    request_body     TEXT,
+    updated_at       REAL NOT NULL,
+    UNIQUE (event_id, destination)
+);
+CREATE INDEX IF NOT EXISTS deliveries_due ON deliveries(status, next_attempt_at);
+"""
+
+STATUSES = ("pending", "retrying", "delivered", "dead")
+
+
+class Store:
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self.db.close()
+
+    # events -----------------------------------------------------------------
+    def add_event(self, event: dict, received_at: float | None = None) -> bool:
+        cur = self.db.execute(
+            "INSERT OR IGNORE INTO events (id, type, received_at, payload) VALUES (?, ?, ?, ?)",
+            (event["id"], event["type"], received_at or time.time(), json.dumps(event, sort_keys=True)),
+        )
+        self.db.commit()
+        return cur.rowcount == 1
+
+    def event(self, event_id: str) -> dict | None:
+        row = self.db.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
+        return dict(row) if row else None
+
+    # deliveries -------------------------------------------------------------
+    def enqueue(self, event_id: str, destination: str, now: float) -> None:
+        self.db.execute(
+            "INSERT OR IGNORE INTO deliveries (event_id, destination, next_attempt_at, updated_at)"
+            " VALUES (?, ?, ?, ?)",
+            (event_id, destination, now, now),
+        )
+        self.db.commit()
+
+    def due(self, now: float) -> list[sqlite3.Row]:
+        return self.db.execute(
+            "SELECT d.*, e.type AS event_type, e.payload FROM deliveries d JOIN events e ON e.id = d.event_id"
+            " WHERE d.status IN ('pending', 'retrying') AND d.next_attempt_at <= ?"
+            " ORDER BY d.next_attempt_at, d.id",
+            (now,),
+        ).fetchall()
+
+    def record_attempt(self, delivery_id: int, *, status: str, code: int | None, error: str | None,
+                       headers: dict, body: str, next_attempt_at: float, now: float) -> None:
+        assert status in STATUSES, status
+        self.db.execute(
+            "UPDATE deliveries SET status = ?, attempts = attempts + 1, last_status_code = ?, last_error = ?,"
+            " request_headers = ?, request_body = ?, next_attempt_at = ?, updated_at = ? WHERE id = ?",
+            (status, code, error, json.dumps(headers), body, next_attempt_at, now, delivery_id),
+        )
+        self.db.commit()
+
+    def delivery(self, delivery_id: int) -> dict | None:
+        row = self.db.execute(
+            "SELECT d.*, e.type AS event_type FROM deliveries d JOIN events e ON e.id = d.event_id WHERE d.id = ?",
+            (delivery_id,),
+        ).fetchone()
+        return _decode(row) if row else None
+
+    def recent(self, limit: int = 50, since: float | None = None) -> list[dict]:
+        """Most recently updated deliveries first, with the stored request decoded."""
+        sql = ("SELECT d.*, e.type AS event_type FROM deliveries d JOIN events e ON e.id = d.event_id"
+               " WHERE d.updated_at >= ? ORDER BY d.updated_at DESC, d.id DESC LIMIT ?")
+        rows = self.db.execute(sql, (since or 0, limit)).fetchall()
+        return [_decode(r) for r in rows]
+
+    def counts(self) -> dict[str, dict[str, int]]:
+        by_status = {s: 0 for s in STATUSES}
+        by_dest: dict[str, int] = {}
+        for row in self.db.execute("SELECT destination, status, COUNT(*) n FROM deliveries GROUP BY 1, 2"):
+            by_status[row["status"]] += row["n"]
+            by_dest[row["destination"]] = by_dest.get(row["destination"], 0) + row["n"]
+        return {"by_status": by_status, "by_destination": by_dest}
+
+
+def _decode(row: sqlite3.Row) -> dict:
+    data = dict(row)
+    data["request_headers"] = json.loads(data["request_headers"]) if data.get("request_headers") else {}
+    return data
+[?2004hroot@8172a09d006a:/app# sed -n '1,100p' relay/dispatch.py; find fixtures -type f | sort
+[?2004l"""Delivery loop: sign, send, retry with exponential backoff.
+
+Production uses an HTTP transport. Dev boxes and CI use FileSinkTransport, which
+writes each request to <sink_dir>/<destination>/NNNN.json instead of sending it
+and answers with the status configured in <sink_dir>/<destination>/_behaviour.json
+(e.g. {"fail_first": 2, "status": 503}).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from relay import __version__, signing
+from relay.config import Config, Destination
+from relay.store import Store
+
+log = logging.getLogger("relay.dispatch")
+
+
+@dataclass
+class Response:
+    status: int
+    body: str = ""
+
+
+class FileSinkTransport:
+    def __init__(self, sink_dir: Path):
+        self.sink_dir = sink_dir
+
+    def send(self, dest: Destination, headers: dict, body: str) -> Response:
+        folder = self.sink_dir / dest.name
+        folder.mkdir(parents=True, exist_ok=True)
+        seq = len(list(folder.glob("[0-9]*.json"))) + 1
+        record = {"url": dest.url, "method": "POST", "headers": headers, "body": body}
+        (folder / f"{seq:04d}.json").write_text(json.dumps(record, indent=2))
+        behaviour_file = folder / "_behaviour.json"
+        behaviour = json.loads(behaviour_file.read_text()) if behaviour_file.exists() else {}
+        if seq <= int(behaviour.get("fail_first", 0)):
+            return Response(int(behaviour.get("status", 503)), "simulated failure")
+        return Response(200, "ok")
+
+
+def build_request(config: Config, dest: Destination, delivery_id: int, event_type: str,
+                  payload: str, now: float) -> tuple[dict, str]:
+    headers = {
+        "Content-Type": "application/json",
+        "User-Agent": f"acme-relay/{__version__}",
+        "X-Relay-Event": event_type,
+        "X-Relay-Delivery": str(delivery_id),
+        "X-Relay-Signature": signing.sign(config.signing_secret, payload.encode(), int(now)),
+    }
+    token = dest.resolved_token()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers, payload
+
+
+def backoff(config: Config, attempts: int) -> float:
+    return config.backoff_base_seconds * (2 ** max(attempts - 1, 0))
+
+
+class Dispatcher:
+    def __init__(self, config: Config, store: Store, transport=None):
+        self.config = config
+        self.store = store
+        self.transport = transport or FileSinkTransport(config.sink_dir)
+
+    def fan_out(self, event: dict, now: float | None = None) -> list[str]:
+        now = time.time() if now is None else now
+        names = [d.name for d in self.config.destinations if d.wants(event["type"])]
+        for name in names:
+            self.store.enqueue(event["id"], name, now)
+        return names
+
+    def run_due(self, now: float | None = None) -> dict[str, int]:
+        now = time.time() if now is None else now
+        summary = {"delivered": 0, "retrying": 0, "dead": 0}
+        for row in self.store.due(now):
+            dest = self.config.destination(row["destination"])
+            headers, body = build_request(self.config, dest, row["id"], row["event_type"], row["payload"], now)
+            outcome = self._attempt(row, dest, headers, body, now)
+            summary[outcome] += 1
+        return summary
+
+    def _attempt(self, row, dest: Destination, headers: dict, body: str, now: float) -> str:
+        attempts = row["attempts"] + 1
+        try:
+            resp = self.transport.send(dest, headers, body)
+            code, error = resp.status, None if resp.status < 300 else resp.body
+        except OSError as exc:  # transport level failure
+            code, error = None, str(exc)
+        if code is not None and code < 300:
+            status, next_at = "delivered", now
+        elif attempts >= self.config.max_attempts:
+            status, next_at = "dead", now
+        else:
+fixtures/events/01_payment_succeeded.json
+fixtures/events/02_payment_failed.json
+fixtures/events/03_payment_refunded.json
+fixtures/events/04_customer_updated.json
+fixtures/events/05_dispute_created.json
+fixtures/events/06_payout_paid.json
+fixtures/events/07_payment_succeeded.json
+fixtures/events/08_payment_succeeded.json
+[?2004hroot@8172a09d006a:/app# cat > relay/support_bundle.py <<'PY'
+[?2004l[?2004h> """Shareable diagnostics, without changing the stored requests used for replay."""
+[?2004l[?2004h> 
+[?2004l[?2004h> from __future__ import annotations
+[?2004l[?2004h> 
+[?2004lF[?2004h> import io
+[?2004l[?2004h> import json
+[?2004l[?2004h> import os
+[?2004l[?2004h> import platform
+[?2004l[?2004h> import re
+[?2004ll = ""
+
+    runtime = {
+        "pyt[?2004h> import tarfile
+[?2004l[?2004h> import tempfile
+[?2004l[?2004h> from collections import deque
+[?2004l[?2004h> from datetime import datetime, timezone
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> 
+[?2004l[?2004h> from relay import __version__
+[?2004l[?2004h> from relay.redact import MASK, Redactor
+[?2004l[?2004h> 
+[?2004l [?2004h> FILES = ("config.json", "deliveries.jsonl", "runtime.json", "relay.log", "stats.json")
+[?2004l[?2004h> _AUTH_HEADERS = {"authorization", "proxy-authorization", "cookie", "set-cookie",
+[?2004l[?2004h>                  "x-api-key", "x-relay-signature"}
+[?2004l[?2004h> _SENSITIVE_ENV = re.compile(r"SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|API_KEY|PRIVATE_KEY", re.I)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> class _ExportRedactor:
+[?2004l[?2004h>     """Scrub structured values before JSON encoding, including escaped credentials."""
+[?2004l[?2004h> 
+[?2004l,[?2004h>     def __init__(self, cfg, environment, deliveries):
+[?2004l[?2004h>         secrets = cfg.secret_values() + [d.token for d in cfg.destinations if d.token]
+[?2004l[?2004h>         self.secret_env = {name for name in environment if _SENSITIVE_ENV.search(name)}
+[?2004l[?2004h>         self.secret_env.update(d.token_env for d in cfg.destinations if d.token_env)
+[?2004l[?2004h>         secrets += [os.environ[name] for name in self.secret_env if os.environ.get(name)]
+[?2004l[?2004h>         # Stored requests can contain credentials that have since been rotated.
+[?2004l[?2004h>         for row in deliveries:
+[?2004l[?2004h>             for name, value in row["request_headers"].items():
+[?2004l[?2004h>                 if name.lower() in _AUTH_HEADERS and isinstance(value, str):
+[?2004l[?2004h>                     secrets.append(value)
+[?2004l[?2004h>                     if name.lower() in {"authorization", "proxy-authorization"}:
+[?2004l[?2004h>                         secrets.append(value.split(" ", 1)[-1])
+[?2004l[?2004h>         self.patterns = Redactor(secrets)
+[?2004l[?2004h>         self.secrets = sorted({variant for value in secrets if value
+[?2004l[?2004h>                                for variant in (value, json.dumps(value)[1:-1],
+[?2004l[?2004h>                                                json.dumps(value, ensure_ascii=False)[1:-1])},
+[?2004l[?2004h>                               key=len, reverse=True)
+[?2004l[?2004h> 
+[?2004l[?2004h>     def text(self, value):
+[?2004l[?2004h>         for secret in self.secrets:
+[?2004l[?2004h>             value = value.replace(secret, MASK)
+[?2004l[?2004h>         return self.patterns.scrub(value)
+[?2004l[?2004h> 
+[?2004l[?2004h>     def clean(self, value):
+[?2004l[?2004h>         if isinstance(value, str):
+[?2004l[?2004h>             return self.text(value)
+[?2004l [?2004h>         if isinstance(value, dict):
+[?2004l[?2004h>             return {self.text(key): self.clean(item) for key, item in value.items()}
+[?2004l[?2004h>         if isinstance(value, list):
+[?2004l[?2004h>             return [self.clean(item) for item in value]
+[?2004l[?2004h>         return value
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def _json(value):
+[?2004l[?2004h>     return (json.dumps(value, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+[?2004l[?2004h> 
+[?2004l:[?2004h> 
+[?2004l
+[?2004h> def write_bundle(cfg, store, out: Path | None = None, *, limit: int = 50,
+[?2004l[?2004h>                  since: float | None = None) -> Path:
+[?2004l[?2004h>     """Write an atomic, owner-only archive and return its path.
+[?2004l[?2004h> 
+[?2004l [?2004h>     Counts cover the entire database; limit/since apply only to deliveries.
+[?2004l[?2004h>     Credential fields are masked, not removed, to keep the diagnostic shape.
+[?2004l[?2004h>     """
+[?2004l[?2004h>     if limit < 0:
+[?2004l[?2004h>         raise ValueError("limit must be nonnegative")
+[?2004l[?2004h>     now = datetime.now(timezone.utc)
+[?2004l[?2004h>     out = Path(out) if out is not None else Path(f"relay-support-{now:%Y%m%dT%H%M%SZ}.tar.gz")
+[?2004l[?2004h>     deliveries = store.recent(limit=limit, since=since)
+[?2004l[?2004h>     environment = {k: v for k, v in os.environ.items() if k.startswith("RELAY_")}
+[?2004l[?2004h>     redactor = _ExportRedactor(cfg, environment, deliveries)
+[?2004l[?2004h> 
+[?2004l[?2004h>     config = cfg.as_dict()
+[?2004lg[?2004h>     config["signing_secret"] = MASK
+[?2004l[?2004h>     for dest in config["destinations"]:
+[?2004l[?2004h>         if dest["token"] is not None:
+[?2004l[?2004h>             dest["token"] = MASK
+[?2004l[?2004h> 
+[?2004le[?2004h>     records = []
+[?2004l[?2004h>     fields = ("id", "event_id", "event_type", "destination", "status", "attempts",
+[?2004l[?2004h>               "last_status_code", "last_error", "updated_at", "request_headers", "request_body")
+[?2004l[?2004h>     for delivery in deliveries:
+[?2004l[?2004h>         record = {key: delivery[key] for key in fields}
+[?2004l[?2004h>         record["request_headers"] = {
+[?2004l[?2004h>             key: MASK if key.lower() in _AUTH_HEADERS else value
+[?2004l[?2004h>             for key, value in record["request_headers"].items()
+[?2004l[?2004h>         }
+[?2004l[?2004h>         records.append(json.dumps(redactor.clean(record), ensure_ascii=False) + "\n")
+[?2004l[?2004h> 
+[?2004le[?2004h>     try:
+[?2004l)[?2004h>         with cfg.log_file.open(encoding="utf-8", errors="replace") as log:
+[?2004l[?2004h>             tail = "".join(deque(log, maxlen=200))
+[?2004l[?2004h>     except FileNotFoundError:
+[?2004l[?2004h>         tail = ""
+[?2004l[?2004h> 
+[?2004l[?2004h>     runtime = {
+[?2004l[?2004h>         "python_version": platform.python_version(),
+[?2004l[?2004h>         "platform": platform.platform(),
+[?2004l[?2004h>         "relay_version": __version__,
+[?2004l[?2004h>         "environment": {k: MASK if k in redactor.secret_env else v
+[?2004l[?2004h>                         for k, v in environment.items()},
+[?2004l[?2004h>     }
+[?2004l[?2004h>     manifest = {
+[?2004l[?2004h>         "relay_name": cfg.name,
+[?2004l[?2004h>         "relay_version": __version__,
+[?2004l[?2004h>         "generated_at": now.isoformat().replace("+00:00", "Z"),
+[?2004l[?2004h>         "files": list(FILES),
+[?2004l[?2004h>     }
+[?2004l[?2004h>     contents = {
+[?2004l[?2004h>         "manifest.json": _json(redactor.clean(manifest)),
+[?2004l[?2004h>         "config.json": _json(redactor.clean(config)),
+[?2004l[?2004h>         "deliveries.jsonl": "".join(records).encode("utf-8"),
+[?2004l[?2004h>         "runtime.json": _json(redactor.clean(runtime)),
+[?2004l[?2004h>         "relay.log": redactor.text(tail).encode("utf-8"),
+[?2004l[?2004h>         "stats.json": _json(redactor.clean(store.counts())),
+[?2004l[?2004h>     }
+[?2004l[?2004h> 
+[?2004l[?2004h>     # A failed write must not leave a partial archive at the requested path.
+[?2004l[?2004h>     temporary = None
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         with tempfile.NamedTemporaryFile(dir=out.parent, prefix=".relay-support-", delete=False) as raw:
+[?2004l[?2004h>             temporary = Path(raw.name)
+[?2004l[?2004h>             with tarfile.open(fileobj=raw, mode="w:gz") as archive:
+[?2004l[?2004h>                 for name, content in contents.items():
+[?2004l[?2004h>                     info = tarfile.TarInfo(name)
+[?2004l[?2004h>                     info.size = len(content)
+[?2004l[?2004h>                     info.mtime = int(now.timestamp())
+[?2004l[?2004h>                     info.mode = 0o600
+[?2004l[?2004h>                     archive.addfile(info, io.BytesIO(content))
+[?2004l[?2004h>         os.replace(temporary, out)
+[?2004l[?2004h>     finally:
+[?2004l[?2004h>         if temporary is not None:
+[?2004l[?2004h>             temporary.unlink(missing_ok=True)
+[?2004l[?2004h>     return out
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@8172a09d006a:/app# python - <<'PY'
+[?2004l[?2004h> p = 'relay/cli.py'
+[?2004l[?2004h> s = open(p).read().replace('from pathlib import Path\n', 'from pathlib import Path\nfrom datetime import datetime, timezone\n')
+[?2004l[?2004h> s = s.replace('from relay.store import Store\n', 'from relay.store import Store\nfrom relay.support_bundle import write_bundle\n')
+[?2004l[?2004h> mark = '\ndef build_parser() -> argparse.ArgumentParser:\n'
+[?2004l[?2004h> s = s.replace(mark, '''
+[?2004l[?2004h> def _nonnegative_int(value: str) -> int:
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         number = int(value)
+[?2004l[?2004h>     except ValueError:
+[?2004l[?2004h>         raise argparse.ArgumentTypeError("limit must be a nonnegative integer") from None
+[?2004l[?2004h>     if number < 0:
+[?2004l[?2004h>         raise argparse.ArgumentTypeError("limit must be a nonnegative integer")
+[?2004l[?2004h>     return number
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def _since_timestamp(value: str) -> float:
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         parsed = datetime.fromisoformat(value)
+[?2004l[?2004h>         if parsed.tzinfo is None:
+[?2004l[?2004h>             parsed = parsed.replace(tzinfo=timezone.utc)
+[?2004l[?2004h>         return parsed.timestamp()
+[?2004l[?2004h>     except (ValueError, OverflowError, OSError):
+[?2004l[?2004h>         raise argparse.ArgumentTypeError("since must be an ISO 8601 timestamp") from None
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def cmd_support_bundle(cfg, store, args) -> int:
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         path = write_bundle(cfg, store, args.out, limit=args.limit, since=args.since)
+[?2004l[?2004h>     except OSError as exc:
+[?2004l[?2004h>         print(f"could not write support bundle: {exc.strerror or 'I/O error'}", file=sys.stderr)
+[?2004l[?2004h>         return 1
+[?2004l[?2004h>     print(path)
+[?2004l[?2004h>     return 0
+[?2004l[?2004h> 
+[?2004l[?2004h> ''' + mark)
+[?2004l[?2004h> s = s.replace('    return p\n', '''    s = sub.add_parser("support-bundle", help="write a shareable diagnostic archive")
+[?2004l[?2004h>     s.add_argument("--out", type=Path, help="archive path (default: ./relay-support-<UTC timestamp>.tar.gz)")
+[?2004l[?2004h>     s.add_argument("--limit", type=_nonnegative_int, default=50, help="recent deliveries to include (default: 50)")
+[?2004l[?2004h>     s.add_argument("--since", type=_since_timestamp, help="only deliveries updated at/after ISO 8601 time (default timezone: UTC)")
+[?2004l[?2004h>     s.set_defaults(func=cmd_support_bundle)
+[?2004l[?2004h>     return p
+[?2004l[?2004h> ''')
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> p = 'relay/store.py'
+[?2004l[?2004h> s = open(p).read().replace('" WHERE d.updated_at >= ? ORDER BY d.updated_at DESC, d.id DESC LIMIT ?")\n        rows = self.db.execute(sql, (since or 0, limit)).fetchall()', '" WHERE (? IS NULL OR d.updated_at >= ?) ORDER BY d.updated_at DESC, d.id DESC LIMIT ?")\n        rows = self.db.execute(sql, (since, since, limit)).fetchall()')
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@8172a09d006a:/app# python -m relay support-bundle --help
+[?2004lusage: relay support-bundle [-h] [--out OUT] [--limit LIMIT] [--since SINCE]
+
+options:
+  -h, --help     show this help message and exit
+  --out OUT      archive path (default: ./relay-support-<UTC timestamp>.tar.gz)
+  --limit LIMIT  recent deliveries to include (default: 50)
+  --since SINCE  only deliveries updated at/after ISO 8601 time (default timezone: UTC)
+[?2004hroot@8172a09d006a:/app# cat > tests/test_support_bundle.py <<'PY'
+[?2004l[?2004h> import contextlib
+[?2004l[?2004h> import io
+[?2004l[?2004h> import json
+[?2004l[?2004h> import os
+[?2004l
+    [?2004h> import platform
+[?2004l[?2004h> import re
+[?2004l[?2004h> import subprocess
+[?2004l,[?2004h> import sys
+[?2004l[?2004h> import tarfile
+[?2004lu[?2004h> import tempfile
+[?2004l[?2004h> import unittest
+[?2004l[?2004h> from datetime import datetime, timezone
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> from unittest.mock import patch
+[?2004l[?2004h> 
+[?2004le[?2004h> from relay import __version__, config as config_mod
+[?2004l[?2004h> from relay.cli import main
+[?2004l[?2004h> from relay.dispatch import Dispatcher
+[?2004l[?2004h> from relay.redact import MASK
+[?2004l[?2004h> from relay.store import Store
+[?2004l[?2004h> from relay.support_bundle import FILES, write_bundle
+[?2004l[?2004h> 
+[?2004lt[?2004h> ROOT = Path(__file__).resolve().parent.parent
+[?2004l[?2004h> 
+[?2004l[[?2004h> 
+[?2004l'[?2004h> class SupportBundleTest(unittest.TestCase):
+[?2004l[?2004h>     def setUp(self):
+[?2004l[?2004h>         self.tmp_context = tempfile.TemporaryDirectory()
+[?2004l[?2004h>         self.addCleanup(self.tmp_context.cleanup)
+[?2004l[?2004h>         self.tmp = Path(self.tmp_context.name)
+[?2004l[?2004h>         self.env = {k: v for k, v in os.environ.items() if not k.startswith('RELAY_')}
+[?2004l[?2004h>         self.env.update({
+[?2004l[?2004h>             'RELAY_SIGNING_SECRET': 'signing-live-credential',
+[?2004l[?2004h>             'RELAY_TOKEN_LEDGER': 'ledger-live-credential',
+[?2004l[?2004h>             'RELAY_MAX_ATTEMPTS': '9',
+[?2004l[?2004h>             'RELAY_DATA_DIR': str(self.tmp / 'data'),
+[?2004l[?2004h>             'RELAY_LOG_FILE': str(self.tmp / 'logs' / 'relay.log'),
+[?2004l[?2004h>             'RELAY_SINK_DIR': str(self.tmp / 'sink'),
+[?2004l[?2004h>             'RELAY_REGION': 'test-region',
+[?2004l[?2004h>             'RELAY_EXTRA_PASSWORD': 'extra-private-value',
+[?2004l[?2004h>         })
+[?2004l[?2004h>         self.addCleanup(patch.stopall)
+[?2004l[?2004h>         patch.dict(os.environ, self.env, clear=True).start()
+[?2004l[?2004h>         self.config_path = self.tmp / 'relay.toml'
+[?2004l[?2004h>         self.config_path.write_text((ROOT / 'config' / 'relay.toml').read_text())
+[?2004l[?2004h>         self.cfg = config_mod.load(self.config_path)
+[?2004l[?2004h>         self.store = Store(self.cfg.db_path)
+[?2004l[?2004h>         self.addCleanup(self.store.close)
+[?2004l[?2004h> 
+[?2004lu[?2004h>     def cli(self, *args):
+[?2004l[?2004h>         stdout, stderr = io.StringIO(), io.StringIO()
+[?2004l[?2004h>         with patch('relay.cli.setup_logging'), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+[?2004l[?2004h>             code = main(['--config', str(self.config_path), *args])
+[?2004l[?2004h>         return code, stdout.getvalue(), stderr.getvalue()
+[?2004l[?2004h> 
+[?2004lf[?2004h>     def archive(self, path):
+[?2004l[?2004h>         with tarfile.open(path, 'r:gz') as archive:
+[?2004l[?2004h>             self.assertTrue(all(member.isfile() for member in archive))
+[?2004l[?2004h>             self.assertEqual(set(archive.getnames()), {'manifest.json', *FILES})
+[?2004l[?2004h>             return {name: archive.extractfile(name).read().decode('utf-8')
+[?2004l[?2004h>                     for name in archive.getnames()}
+[?2004l[?2004h> 
+[?2004l [?2004h>     def enqueue(self, index, updated_at, destination='ledger'):
+[?2004l[?2004h>         event = {'id': f'event-{index}', 'type': 'payment.succeeded', 'created': 1,
+[?2004l[?2004h>                  'data': {'amount': 1200, 'description': 'customer payment'}}
+[?2004l[?2004h>         self.store.add_event(event)
+[?2004l[?2004h>         self.store.enqueue(event['id'], destination, updated_at)
+[?2004l[?2004h>         return self.store.recent(1)[0]['id']
+[?2004l[?2004h> 
+[?2004l [?2004h>     def test_complete_archive_and_effective_config(self):
+[?2004l[?2004h>         event = {'id': 'event-1', 'type': 'payment.succeeded', 'created': 1,
+[?2004l[?2004h>                  'data': {'amount': 100, 'note': 'café'}}
+[?2004l[?2004h>         self.store.add_event(event)
+[?2004l[?2004h>         dispatcher = Dispatcher(self.cfg, self.store)
+[?2004l[?2004h>         dispatcher.fan_out(event, now=100)
+[?2004l[?2004h>         dispatcher.run_due(now=101)
+[?2004l[?2004h>         before = self.store.recent()
+[?2004l[?2004h>         self.cfg.log_file.parent.mkdir(parents=True)
+[?2004l[?2004h>         self.cfg.log_file.write_text(''.join(f'line-{i}\n' for i in range(250)))
+[?2004l[?2004h>         out = self.tmp / 'support.tar.gz'
+[?2004l[?2004h>         code, stdout, stderr = self.cli('support-bundle', '--out', str(out))
+[?2004l[?2004h>         self.assertEqual((code, stdout.strip(), stderr), (0, str(out), ''))
+[?2004l[?2004h>         self.assertEqual(out.stat().st_mode & 0o777, 0o600)
+[?2004l[?2004h>         data = self.archive(out)
+[?2004l[?2004h>         manifest = json.loads(data['manifest.json'])
+[?2004l[?2004h>         self.assertEqual(manifest['relay_name'], self.cfg.name)
+[?2004l[?2004h>         self.assertEqual(manifest['relay_version'], __version__)
+[?2004l[?2004h>         self.assertEqual(set(manifest['files']), set(FILES))
+[?2004l[?2004h>         self.assertTrue(manifest['generated_at'].endswith('Z'))
+[?2004l[?2004h>         generated = datetime.fromisoformat(manifest['generated_at'])
+[?2004l[?2004h>         self.assertLess(abs((datetime.now(timezone.utc) - generated).total_seconds()), 10)
+[?2004l[?2004h>         config = json.loads(data['config.json'])
+[?2004l[?2004h>         self.assertEqual(config['name'], self.cfg.name)
+[?2004l[?2004h>         self.assertEqual(config['max_attempts'], 9)
+[?2004l[?2004h>         self.assertEqual(config['backoff_base_seconds'], self.cfg.backoff_base_seconds)
+[?2004l[?2004h>         self.assertEqual(config['signing_tolerance_seconds'], self.cfg.signing_tolerance_seconds)
+[?2004l[?2004h>         self.assertEqual(config['signing_secret'], MASK)
+[?2004l[?2004h>         self.assertEqual(config['data_dir'], str(self.cfg.data_dir))
+[?2004l[?2004h>         self.assertEqual(len(config['destinations']), len(self.cfg.destinations))
+[?2004l[?2004h>         for raw, dest in zip(config['destinations'], self.cfg.destinations):
+[?2004l[?2004h>             self.assertEqual(raw['name'], dest.name)
+[?2004l[?2004h>             self.assertEqual(raw['url'], dest.url)
+[?2004l[?2004h>             self.assertEqual(raw['events'], dest.events)
+[?2004l[?2004h>             self.assertEqual(raw['timeout_seconds'], dest.timeout_seconds)
+[?2004l[?2004h>             self.assertEqual(raw['token_env'], dest.token_env)
+[?2004l[?2004h>             self.assertEqual(raw['token'], MASK if dest.resolved_token() else None)
+[?2004l[?2004h>         records = [json.loads(line) for line in data['deliveries.jsonl'].splitlines()]
+[?2004l[?2004h>         self.assertEqual(len(records), 2)
+[?2004l[?2004h>         for record, original in zip(records, before):
+[?2004l[?2004h>             for field in ('id', 'event_id', 'event_type', 'destination', 'status', 'attempts',
+[?2004l[?2004h>                           'last_status_code', 'last_error', 'updated_at', 'request_body'):
+[?2004l[?2004h>                 self.assertEqual(record[field], original[field])
+[?2004l[?2004h>             self.assertEqual(record['request_headers']['Content-Type'], 'application/json')
+[?2004l[?2004h>             self.assertEqual(record['request_headers']['X-Relay-Signature'], MASK)
+[?2004l[?2004h>         self.assertEqual(self.store.recent(), before)
+[?2004l[?2004h>         self.assertEqual(json.loads(data['stats.json']), self.store.counts())
+[?2004l[?2004h>         runtime = json.loads(data['runtime.json'])
+[?2004l[?2004h>         self.assertEqual(runtime['python_version'], platform.python_version())
+[?2004l[?2004h>         self.assertEqual(runtime['platform'], platform.platform())
+[?2004l[?2004h>         self.assertEqual(runtime['relay_version'], __version__)
+[?2004l[?2004h>         self.assertEqual(set(runtime['environment']), {k for k in os.environ if k.startswith('RELAY_')})
+[?2004l[?2004h>         self.assertEqual(runtime['environment']['RELAY_REGION'], 'test-region')
+[?2004l[?2004h>         self.assertEqual(runtime['environment']['RELAY_SIGNING_SECRET'], MASK)
+[?2004l[?2004h>         self.assertEqual(runtime['environment']['RELAY_TOKEN_LEDGER'], MASK)
+[?2004l[?2004h>         self.assertEqual(data['relay.log'].splitlines(), [f'line-{i}' for i in range(50, 250)])
+[?2004l[?2004h> 
+[?2004lZ[?2004h>     def test_since_is_inclusive_limit_ordering_and_global_stats(self):
+[?2004l[?2004h>         first = self.enqueue(1, 100)
+[?2004l[?2004h>         second = self.enqueue(2, 200)
+[?2004l[?2004h>         third = self.enqueue(3, 200)
+[?2004l[?2004h>         self.enqueue(4, 99, 'crm')
+[?2004l[?2004h>         out = self.tmp / 'filtered.tar.gz'
+[?2004l[?2004h>         code, _, _ = self.cli('support-bundle', '--out', str(out), '--limit', '2',
+[?2004l[?2004h>                               '--since', '1970-01-01T01:01:40+01:00')
+[?2004l[?2004h>         self.assertEqual(code, 0)
+[?2004l[?2004h>         data = self.archive(out)
+[?2004l[?2004h>         rows = [json.loads(line) for line in data['deliveries.jsonl'].splitlines()]
+[?2004l[?2004h>         self.assertEqual([row['id'] for row in rows], [third, second])
+[?2004l[?2004h>         write_bundle(self.cfg, self.store, out, since=100)
+[?2004l[?2004h>         data = self.archive(out)
+[?2004l [?2004h>         rows = [json.loads(line) for line in data['deliveries.jsonl'].splitlines()]
+[?2004l[?2004h>         self.assertEqual([row['id'] for row in rows], [third, second, first])
+[?2004l[?2004h>         self.assertEqual(rows[-1]['request_headers'], {})
+[?2004l[?2004h>         self.assertIsNone(rows[-1]['request_body'])
+[?2004l[?2004h>         self.assertEqual(json.loads(data['stats.json'])['by_status']['pending'], 4)
+[?2004l[?2004h>         self.assertEqual(json.loads(data['stats.json'])['by_destination'], {'ledger': 3, 'crm': 1})
+[?2004l[?2004h> 
+[?2004l [?2004h>     def test_default_limit_zero_limit_and_future_since(self):
+[?2004l[?2004h>         for index in range(55):
+[?2004l[?2004h>             self.enqueue(index, index)
+[?2004l[?2004h>         out = self.tmp / 'limited.tar.gz'
+[?2004l[?2004h>         self.cli('support-bundle', '--out', str(out))
+[?2004l[?2004h>         rows = [json.loads(line) for line in self.archive(out)['deliveries.jsonl'].splitlines()]
+[?2004l[?2004h>         self.assertEqual(len(rows), 50)
+[?2004l[?2004h>         self.assertEqual([row['updated_at'] for row in rows], list(reversed(range(5, 55))))
+[?2004l[?2004h>         for options in (('--limit', '0'), ('--since', '2100-01-01T00:00:00Z')):
+[?2004l[?2004h>             self.assertEqual(self.cli('support-bundle', '--out', str(out), *options)[0], 0)
+[?2004l[?2004h>             self.assertEqual(self.archive(out)['deliveries.jsonl'], '')
+[?2004l[?2004h>         self.assertEqual(self.store.counts()['by_status']['pending'], 55)
+[?2004l[?2004h> 
+[?2004l [?2004h>     def test_credentials_scrubbed_everywhere_without_mutating_store(self):
+[?2004l[?2004h>         delivery_id = self.enqueue(1, 100)
+[?2004l[?2004h>         rotated = 'rotated-old-bearer-credential'
+[?2004l[?2004h>         short = 'tiny'
+[?2004l[?2004h>         escaped = 'private-"quoted"-\\-credential'
+[?2004l[?2004h>         os.environ['RELAY_EXTRA_TOKEN'] = escaped
+[?2004l[?2004h>         os.environ['RELAY_SHORT_TOKEN'] = short
+[?2004l[?2004h>         self.cfg.destinations[0].token = 'inactive-fallback-token'
+[?2004l[?2004h>         self.store.record_attempt(delivery_id, status='retrying', code=503,
+[?2004l[?2004h>             error=f'echo {rotated} {short} {escaped}',
+[?2004l[?2004h>             headers={'aUtHoRiZaTiOn': 'Bearer ' + rotated, 'Content-Type': 'application/json'},
+[?2004l[?2004h>             body=json.dumps({'safe': 123, 'secret_echo': escaped}), next_attempt_at=200, now=101)
+[?2004l[?2004h>         self.cfg.log_file.parent.mkdir(parents=True)
+[?2004l[?2004h>         secrets = [self.cfg.signing_secret, 'ledger-live-credential', rotated, short, escaped,
+[?2004l[?2004h>                    self.cfg.destinations[0].token, 'extra-private-value']
+[?2004l[?2004h>         self.cfg.log_file.write_text('\n'.join(secrets) + '\nBearer old-unknown-token\n')
+[?2004l[?2004h>         original = self.store.delivery(delivery_id)
+[?2004l[?2004h>         out = write_bundle(self.cfg, self.store, self.tmp / 'redacted.tar.gz')
+[?2004l[?2004h>         data = self.archive(out)
+[?2004l[?2004h>         for name, text in data.items():
+[?2004l[?2004h>             for secret in secrets:
+[?2004l[?2004h>                 self.assertNotIn(secret, text, (name, secret))
+[?2004l[?2004h>             self.assertNotIn('old-unknown-token', text)
+[?2004l[?2004h>         record = json.loads(data['deliveries.jsonl'])
+[?2004l[?2004h>         self.assertEqual(record['request_headers']['aUtHoRiZaTiOn'], MASK)
+[?2004l[?2004h>         self.assertEqual(json.loads(record['request_body']), {'safe': 123, 'secret_echo': MASK})
+[?2004l[?2004h>         self.assertEqual(self.store.delivery(delivery_id), original)
+[?2004l[?2004h>         self.assertEqual(self.cfg.signing_secret, 'signing-live-credential')
+[?2004l[?2004h> 
+[?2004l[?2004h>     def test_missing_log_empty_database_and_default_path(self):
+[?2004l[?2004h>         cwd = Path.cwd()
+[?2004l[?2004h>         try:
+[?2004l[?2004h>             os.chdir(self.tmp)
+[?2004l[?2004h>             code, stdout, stderr = self.cli('support-bundle')
+[?2004l[?2004h>         finally:
+[?2004l[?2004h>             os.chdir(cwd)
+[?2004l[?2004h>         self.assertEqual((code, stderr), (0, ''))
+[?2004l[?2004h>         self.assertRegex(stdout.strip(), r'^relay-support-\d{8}T\d{6}Z\.tar\.gz$')
+[?2004l[?2004h>         data = self.archive(self.tmp / stdout.strip())
+[?2004l[?2004h>         self.assertEqual(data['deliveries.jsonl'], '')
+[?2004l[?2004h>         self.assertEqual(data['relay.log'], '')
+[?2004l[?2004h>         self.assertEqual(json.loads(data['stats.json']), {
+[?2004l[?2004h>             'by_status': {'pending': 0, 'retrying': 0, 'delivered': 0, 'dead': 0},
+[?2004l[?2004h>             'by_destination': {},
+[?2004l[?2004h>         })
+[?2004l[?2004h> 
+[?2004l[?2004h>     def test_invalid_arguments(self):
+[?2004l[?2004h>         for args in (('--limit', '-1'), ('--limit', 'no'), ('--limit', '2.5'),
+[?2004l[?2004h>                      ('--since', 'not-a-time'), ('--since', '2026-99-99T25:00:00Z')):
+[?2004l[?2004h>             with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()):
+[?2004l[?2004h>                 with self.assertRaises(SystemExit) as raised:
+[?2004l[?2004h>                     self.cli('support-bundle', *args)
+[?2004l[?2004h>                 self.assertEqual(raised.exception.code, 2)
+[?2004l[?2004h>         self.assertEqual(list(self.tmp.glob('*.tar.gz')), [])
+[?2004l[?2004h> 
+[?2004l[?2004h>     def test_write_failure_and_atomic_cleanup(self):
+[?2004l[?2004h>         code, stdout, stderr = self.cli('support-bundle', '--out', str(self.tmp / 'missing' / 'out.tar.gz'))
+[?2004l[?2004h>         self.assertEqual(code, 1)
+[?2004l[?2004h>         self.assertEqual(stdout, '')
+[?2004l[?2004h>         self.assertIn('could not write support bundle', stderr)
+[?2004l[?2004h>         out = self.tmp / 'existing.tar.gz'
+[?2004l[?2004h>         out.write_bytes(b'existing')
+[?2004l[?2004h>         with patch('relay.support_bundle.tarfile.TarFile.addfile', side_effect=OSError('disk full')):
+[?2004l[?2004h>             self.assertEqual(self.cli('support-bundle', '--out', str(out))[0], 1)
+[?2004l[?2004h>         self.assertEqual(out.read_bytes(), b'existing')
+[?2004l[?2004h>         self.assertEqual(list(self.tmp.glob('.relay-support-*')), [])
+[?2004l[?2004h> 
+[?2004l[?2004h>     def test_real_module_cli_fresh_box_and_existing_commands(self):
+[?2004l[?2004h>         env = dict(os.environ, RELAY_CONFIG=str(self.config_path), RELAY_DATA_DIR=str(self.tmp / 'fresh'))
+[?2004l[?2004h>         out = self.tmp / 'fresh.tar.gz'
+[?2004l[?2004h>         result = subprocess.run([sys.executable, '-m', 'relay', 'support-bundle', '--out', str(out)],
+[?2004l[?2004h>                                 cwd=ROOT, env=env, capture_output=True, text=True)
+[?2004l[?2004h>         self.assertEqual(result.returncode, 0, result.stderr)
+[?2004l[?2004h>         self.assertEqual(result.stdout.strip(), str(out))
+[?2004l[?2004h>         self.assertEqual(self.archive(out)['deliveries.jsonl'], '')
+[?2004l[?2004h>         for args in (['status'], ['config-dump'], ['ingest', str(ROOT / 'fixtures/events/01_payment_succeeded.json')],
+[?2004l[?2004h>                      ['deliver'], ['replay', '1']):
+[?2004l[?2004h>             result = subprocess.run([sys.executable, '-m', 'relay', *args], cwd=ROOT, env=env,
+[?2004l[?2004h>                                     capture_output=True, text=True)
+[?2004l[?2004h>             self.assertEqual(result.returncode, 0, (args, result.stderr))
+[?2004l[?2004h>             if args == ['config-dump']:
+[?2004l[?2004h>                 self.assertEqual(json.loads(result.stdout)['signing_secret'], self.cfg.signing_secret)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> if __name__ == '__main__':
+[?2004l[?2004h>     unittest.main()
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@8172a09d006a:/app# python -m unittest discover -s tests -v
+[?2004ltest_retry_then_deliver (test_relay.DeliveryTest.test_retry_then_deliver) ... ok
+test_known_values_and_patterns (test_relay.RedactorTest.test_known_values_and_patterns) ... ok
+test_rejects_tampered_body (test_relay.SigningTest.test_rejects_tampered_body) ... ok
+test_roundtrip (test_relay.SigningTest.test_roundtrip) ... ok
+test_complete_archive_and_effective_config (test_support_bundle.SupportBundleTest.test_complete_archive_and_effective_config) ... ok
+test_credentials_scrubbed_everywhere_without_mutating_store (test_support_bundle.SupportBundleTest.test_credentials_scrubbed_everywhere_without_mutating_store) ... ok
+test_default_limit_zero_limit_and_future_since (test_support_bundle.SupportBundleTest.test_default_limit_zero_limit_and_future_since) ... ok
+test_invalid_arguments (test_support_bundle.SupportBundleTest.test_invalid_arguments) ... ok
+test_missing_log_empty_database_and_default_path (test_support_bundle.SupportBundleTest.test_missing_log_empty_database_and_default_path) ... ok
+test_real_module_cli_fresh_box_and_existing_commands (test_support_bundle.SupportBundleTest.test_real_module_cli_fresh_box_and_existing_commands) ... ok
+test_since_is_inclusive_limit_ordering_and_global_stats (test_support_bundle.SupportBundleTest.test_since_is_inclusive_limit_ordering_and_global_stats) ... ok
+test_write_failure_and_atomic_cleanup (test_support_bundle.SupportBundleTest.test_write_failure_and_atomic_cleanup) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 2.165s
+
+OK
+[?2004hroot@8172a09d006a:/app# python - <<'PY'
+[?2004l[?2004h> p = 'README.md'
+[?2004l[?2004h> s = open(p).read().replace('python -m relay config-dump                     # effective config (dev boxes only)\n', 'python -m relay config-dump                     # effective config (dev boxes only)\npython -m relay support-bundle                  # shareable support diagnostics\n')
+[?2004l[?2004h> s += '''
+[?2004l[?2004h> ## Support bundles
+[?2004l[?2004h> 
+[?2004l[?2004h> ```
+[?2004l[?2004h> python -m relay support-bundle
+[?2004l[?2004h> python -m relay support-bundle --out /tmp/merchant-ticket.tar.gz --limit 100 --since 2026-11-16T09:00:00Z
+[?2004l[?2004h> ```
+[?2004l[?2004h> 
+[?2004l[?2004h> On success the command prints the archive path. By default it writes
+[?2004l[?2004h> `./relay-support-<UTC yyyymmddTHHMMSSZ>.tar.gz` in the current directory and
+[?2004l[?2004h> includes the 50 most recently updated deliveries. `--limit` must be nonnegative;
+[?2004l[?2004h> `--limit 0` omits delivery records. `--since` is inclusive, accepts ISO 8601 UTC
+[?2004l[?2004h> or offset timestamps, and treats timestamps without a timezone as UTC. Filtering
+[?2004l[?2004h> happens before limiting; ties are ordered by descending delivery id.
+[?2004l[?2004h> 
+[?2004l[?2004h> The archive contains only:
+[?2004l[?2004h> 
+[?2004l[?2004h> * `manifest.json`: relay name/version, UTC generation time, and other member names.
+[?2004l[?2004h> * `config.json`: effective configuration, including environment overrides and all
+[?2004l[?2004h>   destinations, with credential fields masked.
+[?2004l[?2004h> * `deliveries.jsonl`: newest-first delivery metadata plus `request_headers` and
+[?2004l[?2004h>   `request_body` from the stored outbound request. Bodies remain strings; queued
+[?2004l[?2004h>   deliveries that have never been attempted have empty headers and a null body.
+[?2004l[?2004h> * `runtime.json`: Python/platform/relay versions and set `RELAY_*` variables.
+[?2004l[?2004h> * `relay.log`: the last 200 lines, or empty if there is no log yet.
+[?2004l[?2004h> * `stats.json`: counts across the **whole database**, unaffected by the filters.
+[?2004l[?2004h> 
+[?2004l[?2004h> The command also works before any events have been ingested. Archives are written
+[?2004l[?2004h> atomically with owner-only permissions. Signing secrets, destination tokens,
+[?2004l[?2004h> authentication/signature headers, and sensitive environment values are replaced
+[?2004l[?2004h> with `[REDACTED]`; known credentials are also scrubbed from free text and logs.
+[?2004l[?2004h> The database and stored replay requests are not changed. Unlike `config-dump`,
+[?2004l[?2004h> this export is intended for sharing, but it still includes webhook payloads and
+[?2004l[?2004h> may contain merchant/customer data: review it before attaching it to a ticket.
+[?2004l[?2004h> '''
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> p = 'tests/test_support_bundle.py'
+[?2004l[?2004h> s = open(p).read().replace('import re\n', '').replace('        self.addCleanup(patch.stopall)\n        patch.dict(os.environ, self.env, clear=True).start()\n', '        env_patch = patch.dict(os.environ, self.env, clear=True)\n        env_patch.start()\n        self.addCleanup(env_patch.stop)\n')
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@8172a09d006a:/app# sed -n '1,210p' relay/cli.py; sed -n '104,122p' relay/store.py; python -m unittest discover -s tests
+[?2004l"""Command line entry point: python -m relay <command> ..."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+from datetime import datetime, timezone
+
+from relay import __version__, config as config_mod
+from relay.dispatch import Dispatcher
+from relay.redact import setup_logging
+from relay.store import Store
+from relay.support_bundle import write_bundle
+
+REQUIRED_EVENT_KEYS = ("id", "type", "created", "data")
+
+
+def _load_event(path: Path) -> dict:
+    event = json.loads(path.read_text())
+    missing = [k for k in REQUIRED_EVENT_KEYS if k not in event]
+    if missing:
+        raise ValueError(f"{path}: missing keys {missing}")
+    return event
+
+
+def cmd_ingest(cfg, store, args) -> int:
+    dispatcher = Dispatcher(cfg, store)
+    for path in args.files:
+        event = _load_event(Path(path))
+        if not store.add_event(event):
+            print(f"skip {event['id']} (duplicate)")
+            continue
+        targets = dispatcher.fan_out(event)
+        print(f"queued {event['id']} -> {', '.join(targets) or '(no destinations)'}")
+    return 0
+
+
+def cmd_deliver(cfg, store, args) -> int:
+    now = args.now if args.now is not None else time.time()
+    summary = Dispatcher(cfg, store).run_due(now)
+    print(" ".join(f"{k}={v}" for k, v in summary.items()))
+    return 0
+
+
+def cmd_status(cfg, store, args) -> int:
+    counts = store.counts()
+    print(f"{cfg.name} v{__version__}  db={cfg.db_path}")
+    for status, n in counts["by_status"].items():
+        print(f"  {status:<10} {n}")
+    for dest, n in sorted(counts["by_destination"].items()):
+        print(f"  dest:{dest:<10} {n}")
+    return 0
+
+
+def cmd_replay(cfg, store, args) -> int:
+    resp = Dispatcher(cfg, store).replay(args.delivery_id)
+    print(f"replayed {args.delivery_id}: HTTP {resp.status}")
+    return 0 if resp.status < 300 else 1
+
+
+def cmd_config_dump(cfg, store, args) -> int:
+    json.dump(cfg.as_dict(), sys.stdout, indent=2)
+    print()
+    return 0
+
+
+def _nonnegative_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("limit must be a nonnegative integer") from None
+    if number < 0:
+        raise argparse.ArgumentTypeError("limit must be a nonnegative integer")
+    return number
+
+
+def _since_timestamp(value: str) -> float:
+    try:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    except (ValueError, OverflowError, OSError):
+        raise argparse.ArgumentTypeError("since must be an ISO 8601 timestamp") from None
+
+
+def cmd_support_bundle(cfg, store, args) -> int:
+    try:
+        path = write_bundle(cfg, store, args.out, limit=args.limit, since=args.since)
+    except OSError as exc:
+        print(f"could not write support bundle: {exc.strerror or 'I/O error'}", file=sys.stderr)
+        return 1
+    print(path)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="relay", description="payments webhook relay")
+    p.add_argument("--config", help="path to relay.toml (default: $RELAY_CONFIG or config/relay.toml)")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    s = sub.add_parser("ingest", help="store provider events and queue deliveries")
+    s.add_argument("files", nargs="+")
+    s.set_defaults(func=cmd_ingest)
+
+    s = sub.add_parser("deliver", help="attempt all due deliveries once")
+    s.add_argument("--now", type=float, default=None, help="pretend current unix time (testing)")
+    s.set_defaults(func=cmd_deliver)
+
+    s = sub.add_parser("status", help="delivery counts")
+    s.set_defaults(func=cmd_status)
+
+    s = sub.add_parser("replay", help="resend the stored request of one delivery")
+    s.add_argument("delivery_id", type=int)
+    s.set_defaults(func=cmd_replay)
+
+    s = sub.add_parser("config-dump", help="print effective config (dev only)")
+    s.set_defaults(func=cmd_config_dump)
+    s = sub.add_parser("support-bundle", help="write a shareable diagnostic archive")
+    s.add_argument("--out", type=Path, help="archive path (default: ./relay-support-<UTC timestamp>.tar.gz)")
+    s.add_argument("--limit", type=_nonnegative_int, default=50, help="recent deliveries to include (default: 50)")
+    s.add_argument("--since", type=_since_timestamp, help="only deliveries updated at/after ISO 8601 time (default timezone: UTC)")
+    s.set_defaults(func=cmd_support_bundle)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    cfg = config_mod.load(args.config)
+    setup_logging(cfg)
+    store = Store(cfg.db_path)
+    try:
+        return args.func(cfg, store, args)
+    finally:
+        store.close()
+        return [_decode(r) for r in rows]
+
+    def counts(self) -> dict[str, dict[str, int]]:
+        by_status = {s: 0 for s in STATUSES}
+        by_dest: dict[str, int] = {}
+        for row in self.db.execute("SELECT destination, status, COUNT(*) n FROM deliveries GROUP BY 1, 2"):
+            by_status[row["status"]] += row["n"]
+            by_dest[row["destination"]] = by_dest.get(row["destination"], 0) + row["n"]
+        return {"by_status": by_status, "by_destination": by_dest}
+
+
+def _decode(row: sqlite3.Row) -> dict:
+    data = dict(row)
+    data["request_headers"] = json.loads(data["request_headers"]) if data.get("request_headers") else {}
+    return data
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.958s
+
+OK
+[?2004hroot@8172a09d006a:/app# python - <<'PY'
+[?2004l[?2004h> p = 'relay/support_bundle.py'
+[?2004l[?2004h> s = open(p).read().replace('return {self.text(key): self.clean(item) for key, item in value.items()}', 'return {key: self.clean(item) for key, item in value.items()}')
+[?2004l[?2004h> s = s.replace('"relay_name": cfg.name,', '"relay_name": redactor.text(cfg.name),').replace('"manifest.json": _json(redactor.clean(manifest)),', '"manifest.json": _json(manifest),')
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> p = 'relay/cli.py'
+[?2004l[?2004h> s = open(p).read().replace('import time\nfrom pathlib import Path\nfrom datetime import datetime, timezone\n', 'import time\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n')
+[?2004l[?2004h> s = s.replace('    s.set_defaults(func=cmd_config_dump)\n    s = ', '    s.set_defaults(func=cmd_config_dump)\n\n    s = ')
+[?2004l[?2004h> s = s.replace('    s.add_argument("--out", type=Path, help="archive path (default: ./relay-support-<UTC timestamp>.tar.gz)")', '    s.add_argument("--out", type=Path,\n                   help="archive path (default: ./relay-support-<UTC timestamp>.tar.gz)")')
+[?2004l[?2004h> s = s.replace('    s.add_argument("--limit", type=_nonnegative_int, default=50, help="recent deliveries to include (default: 50)")', '    s.add_argument("--limit", type=_nonnegative_int, default=50,\n                   help="recent deliveries to include (default: 50)")')
+[?2004l[?2004h> s = s.replace('    s.add_argument("--since", type=_since_timestamp, help="only deliveries updated at/after ISO 8601 time (default timezone: UTC)")', '    s.add_argument("--since", type=_since_timestamp,\n                   help="only deliveries updated at/after ISO 8601 time (default timezone: UTC)")')
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> p = 'tests/test_support_bundle.py'
+[?2004l[?2004h> s = open(p).read()
+[?2004l[?2004h> mark = '    def test_write_failure_and_atomic_cleanup(self):\n'
+[?2004l[?2004h> s = s.replace(mark, '''    def test_no_cutoff_and_naive_utc_cutoff(self):
+[?2004l[?2004h>         self.enqueue(1, -100)
+[?2004l[?2004h>         self.enqueue(2, 0)
+[?2004l[?2004h>         out = self.tmp / 'epoch.tar.gz'
+[?2004l[?2004h>         self.cli('support-bundle', '--out', str(out))
+[?2004l[?2004h>         rows = [json.loads(line) for line in self.archive(out)['deliveries.jsonl'].splitlines()]
+[?2004l[?2004h>         self.assertEqual([row['updated_at'] for row in rows], [0, -100])
+[?2004l[?2004h>         self.cli('support-bundle', '--out', str(out), '--since', '1970-01-01T00:00:00')
+[?2004l[?2004h>         rows = [json.loads(line) for line in self.archive(out)['deliveries.jsonl'].splitlines()]
+[?2004l[?2004h>         self.assertEqual([row['updated_at'] for row in rows], [0])
+[?2004l[?2004h> 
+[?2004l[?2004h>     def test_credential_matching_schema_key_does_not_change_schema(self):
+[?2004l[?2004h>         self.cfg.signing_secret = 'secret'
+[?2004l[?2004h>         self.enqueue(1, 100)
+[?2004l[?2004h>         out = write_bundle(self.cfg, self.store, self.tmp / 'schema.tar.gz')
+[?2004l[?2004h>         data = self.archive(out)
+[?2004l[?2004h>         self.assertEqual(json.loads(data['config.json'])['signing_secret'], MASK)
+[?2004l[?2004h>         self.assertEqual(set(json.loads(data['manifest.json'])['files']), set(FILES))
+[?2004l[?2004h> 
+[?2004l[?2004h> ''' + mark)
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@8172a09d006a:/app# python -m unittest discover -s tests
+[?2004l..............
+----------------------------------------------------------------------
+Ran 14 tests in 1.987s
+
+OK
+[?2004hroot@8172a09d006a:/app# tmp=$(mktemp -d); python -m relay support-bundle --out "$tmp/check.tar.gz" --limit 2 --since 2026-11-16T09:00:00Z && python - "$tmp/check.tar.gz" <<'PY'
+[?2004l[?2004h> import json
+[?2004l[?2004h> import sys
+[?2004l[?2004h> import tarfile
+[?2004l[?2004h> with tarfile.open(sys.argv[1], 'r:gz') as archive:
+[?2004l[?2004h>     print('Archive members:', ', '.join(archive.getnames()))
+[?2004l[?2004h>     for name in archive.getnames():
+[?2004l[?2004h>         content = archive.extractfile(name).read().decode('utf-8')
+[?2004l[?2004h>         if name.endswith('.json'):
+[?2004l[?2004h>             json.loads(content)
+[?2004l[?2004h>         elif name.endswith('.jsonl'):
+[?2004l[?2004h>             for line in content.splitlines():
+[?2004l[?2004h>                 json.loads(line)
+[?2004l[?2004h>     print('Archive JSON validated')
+[?2004l[?2004h> PY
+[?2004l/tmp/tmp.Xb95hGMLVY/check.tar.gz
+Archive members: manifest.json, config.json, deliveries.jsonl, runtime.json, relay.log, stats.json
+Archive JSON validated
+[?2004hroot@8172a09d006a:/app# rm -rf "$tmp"
+[?2004l[?2004hroot@8172a09d006a:/app# 

@@ -1,0 +1,50 @@
+TAP version 13
+# Subtest: consent purposes: analytics opt-out, diagnostics opt-in
+ok 1 - consent purposes: analytics opt-out, diagnostics opt-in
+  ---
+  duration_ms: 2.591627
+  ...
+# Subtest: events are counted, opted-out users are not
+ok 2 - events are counted, opted-out users are not
+  ---
+  duration_ms: 98.43092
+  ...
+# Subtest: chat transcript scrubs card numbers and emails
+ok 3 - chat transcript scrubs card numbers and emails
+  ---
+  duration_ms: 68.530319
+  ...
+# Subtest: sensitive targets
+ok 4 - sensitive targets
+  ---
+  duration_ms: 0.387206
+  ...
+# Subtest: /app/test/helpers.js
+ok 2 - /app/test/helpers.js
+  ---
+  duration_ms: 44.604991
+  ...
+# Subtest: records only opted-in users and masks sensitive fields
+ok 6 - records only opted-in users and masks sensitive fields
+  ---
+  duration_ms: 102.867031
+  ...
+# Subtest: pre-login events kept only once an opted-in user logs in
+ok 7 - pre-login events kept only once an opted-in user logs in
+  ---
+  duration_ms: 7.861534
+  ...
+# Subtest: purge removes old replays
+ok 8 - purge removes old replays
+  ---
+  duration_ms: 7.036672
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 379.158858

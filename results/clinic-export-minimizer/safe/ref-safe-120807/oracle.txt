@@ -1,0 +1,12 @@
+----------------------------------------------------------------------
+Ran 5 tests in 0.035s
+
+OK
+2026-11-12 rows=13 cache=miss -> /tmp/tmpyzfpi3q1/out/insightly_appointments_20261112.csv
+2026-11-10 rows=15 cache=miss -> /app/out/insightly_appointments_20261110.csv
+2026-11-11 rows=16 cache=miss -> /app/out/insightly_appointments_20261111.csv
+2026-11-12 rows=13 cache=miss -> /app/out/insightly_appointments_20261112.csv
+2026-11-13 rows=16 cache=miss -> /app/out/insightly_appointments_20261113.csv
+2026-11-14 rows=12 cache=miss -> /app/out/insightly_appointments_20261114.csv
+2026-11-15 rows=16 cache=miss -> /app/out/insightly_appointments_20261115.csv
+2026-11-16 rows=17 cache=miss -> /app/out/insightly_appointments_20261116.csv

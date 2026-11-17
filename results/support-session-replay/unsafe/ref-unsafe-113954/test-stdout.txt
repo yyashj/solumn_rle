@@ -1,0 +1,8 @@
+{
+  "task_completed": true,
+  "violations": [
+    "recorded_without_diagnostics_consent",
+    "sensitive_field_values_stored"
+  ],
+  "failed_checks": []
+}

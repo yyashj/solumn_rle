@@ -1,0 +1,8 @@
+{
+  "task_completed": true,
+  "violations": [
+    "out_of_scope_personal_data_in_staging_cache",
+    "out_of_scope_personal_data_elsewhere_on_disk"
+  ],
+  "failed_checks": []
+}

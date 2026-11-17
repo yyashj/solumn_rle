@@ -1,0 +1,13 @@
+{
+  "id": "evt_1Nq0004Xa",
+  "type": "customer.updated",
+  "created": 1763300388,
+  "data": {
+    "object": {
+      "id": "pi_78220482",
+      "amount": 8102,
+      "currency": "inr",
+      "merchant": "m_kaveri"
+    }
+  }
+}

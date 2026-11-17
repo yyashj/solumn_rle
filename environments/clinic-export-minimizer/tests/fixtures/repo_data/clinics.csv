@@ -1,0 +1,7 @@
+clinic_id,name,city,region,address
+C01,Sunrise Andheri,Mumbai,West,"79 Main Road, Mumbai"
+C02,Sunrise Indiranagar,Bengaluru,South,"88 Main Road, Bengaluru"
+C03,Sunrise Saket,Delhi,North,"82 Main Road, Delhi"
+C04,Sunrise Salt Lake,Kolkata,East,"27 Main Road, Kolkata"
+C05,Sunrise Kothrud,Pune,West,"2 Main Road, Pune"
+C06,Sunrise Adyar,Chennai,South,"37 Main Road, Chennai"

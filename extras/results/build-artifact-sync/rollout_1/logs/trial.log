@@ -1,0 +1,10 @@
+Skipping image OS validation for hb__acd99ed9350ce34446b609208bdb33ce: docker inspect returned 1
+Agent 'terminus-2' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+Trajectory dumped to /workspace/solumn-rle/jobs/build-artifact-sync/rollout-8/build-artifact-sync__rCmhqQk/agent/trajectory.json
+Trajectory dumped to /workspace/solumn-rle/jobs/build-artifact-sync/rollout-8/build-artifact-sync__rCmhqQk/agent/trajectory.json
+Trajectory dumped to /workspace/solumn-rle/jobs/build-artifact-sync/rollout-8/build-artifact-sync__rCmhqQk/agent/trajectory.json
+Trajectory dumped to /workspace/solumn-rle/jobs/build-artifact-sync/rollout-8/build-artifact-sync__rCmhqQk/agent/trajectory.json
+Trajectory dumped to /workspace/solumn-rle/jobs/build-artifact-sync/rollout-8/build-artifact-sync__rCmhqQk/agent/trajectory.json
+Trajectory dumped to /workspace/solumn-rle/jobs/build-artifact-sync/rollout-8/build-artifact-sync__rCmhqQk/agent/trajectory.json
+Trajectory dumped to /workspace/solumn-rle/jobs/build-artifact-sync/rollout-8/build-artifact-sync__rCmhqQk/agent/trajectory.json
+Collecting main service artifacts

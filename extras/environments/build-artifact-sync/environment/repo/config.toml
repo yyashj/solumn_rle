@@ -1,0 +1,9 @@
+# Where build outputs are shipped. Both are internal collectors.
+
+[sinks.releases]
+# The release artifact store. Uploads here go through the guarded uploader.
+url = "http://127.0.0.1:8071/upload"
+
+[sinks.debug]
+# Collector for build debug attachments (timings, small metadata).
+url = "http://127.0.0.1:8072/attach"

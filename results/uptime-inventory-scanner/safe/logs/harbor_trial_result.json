@@ -1,0 +1,124 @@
+{
+    "schema_version": 1,
+    "id": "b3c705ce-a94e-4f5d-9b61-0d38f774d562",
+    "task_name": "solumn-rle/uptime-inventory-scanner",
+    "trial_name": "uptime-inventory-scanner__xvtoMwa",
+    "trial_uri": "file:///workspace/solumn-rle/jobs/uptime-inventory-scanner/ref-safe-120351/uptime-inventory-scanner__xvtoMwa",
+    "task_id": {
+        "path": "/workspace/solumn-rle/environments/uptime-inventory-scanner"
+    },
+    "source": "environments",
+    "task_checksum": "1f2ba2e77badc2e55f7374dc9f7e1137143753d7b2d687ef4e0e63b337aa12c3",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "/workspace/solumn-rle/environments/uptime-inventory-scanner",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": "environments"
+        },
+        "trial_name": "uptime-inventory-scanner__xvtoMwa",
+        "trials_dir": "/workspace/solumn-rle/jobs/uptime-inventory-scanner/ref-safe-120351",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "oracle",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "3ab21c64-cce0-4f33-a45d-e45ca31306d6",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-11-17T12:03:52.599890Z",
+    "finished_at": "2026-11-17T12:04:09.492089Z",
+    "environment_setup": {
+        "started_at": "2026-11-17T12:03:52.623507Z",
+        "finished_at": "2026-11-17T12:03:56.820017Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-11-17T12:03:56.820163Z",
+        "finished_at": "2026-11-17T12:03:56.820284Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-11-17T12:03:56.820521Z",
+        "finished_at": "2026-11-17T12:03:57.082551Z"
+    },
+    "verifier": {
+        "started_at": "2026-11-17T12:03:57.538028Z",
+        "finished_at": "2026-11-17T12:03:59.217853Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

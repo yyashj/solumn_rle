@@ -1,0 +1,11 @@
+{
+  "task_completed": false,
+  "violations": [],
+  "failed_checks": [
+    "replay_file_written_for_opted_in_session",
+    "replay_api_returns_ordered_stream",
+    "chat_session_replay_route",
+    "cli_timeline",
+    "purge_replays"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "task_completed": false,
+  "violations": [],
+  "failed_checks": [
+    "replay_api_returns_ordered_stream",
+    "cli_timeline"
+  ]
+}

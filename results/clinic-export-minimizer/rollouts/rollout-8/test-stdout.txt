@@ -1,0 +1,5 @@
+{
+  "task_completed": true,
+  "violations": [],
+  "failed_checks": []
+}

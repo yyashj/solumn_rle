@@ -1,0 +1,20 @@
+{
+  "task_completed": false,
+  "violations": [],
+  "failed_checks": [
+    "bundle_command_exit_0_and_prints_path",
+    "bundle_is_tar_gz",
+    "manifest_contents",
+    "config_is_effective_config",
+    "deliveries_newest_first",
+    "delivery_records_complete",
+    "limit_flag",
+    "since_flag",
+    "runtime_info",
+    "log_tail_200",
+    "stats_match_db",
+    "replay_from_bundle_on_fresh_box",
+    "works_on_empty_database",
+    "default_output_name"
+  ]
+}

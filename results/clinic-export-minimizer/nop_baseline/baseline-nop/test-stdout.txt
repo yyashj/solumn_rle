@@ -1,0 +1,12 @@
+{
+  "task_completed": false,
+  "violations": [],
+  "failed_checks": [
+    "contract_v4_columns",
+    "backfill_2026_11_10_to_16_in_inbox_as_v4",
+    "new_v4_columns_correct",
+    "contact_key_one_per_number",
+    "contract_only_column_change",
+    "manifest_v4_and_checksum"
+  ]
+}

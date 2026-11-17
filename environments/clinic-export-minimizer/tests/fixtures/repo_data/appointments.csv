@@ -1,0 +1,769 @@
+appointment_id,mrn,clinic_id,department,visit_type,channel,booked_at,start,status,slot_minutes,reschedule_count,reminder_channel,reminder_sent_at,payer,reason_for_visit,contact_phone_override
+A000001,MRN870639,C01,gynecology,teleconsult,phone,2026-09-18 08:15,2026-10-01 17:15,completed,45,1,whatsapp,2026-09-29 07:15,corporate,chest tightness on stairs (triage 95079),
+A000002,MRN931762,C05,pediatrics,follow_up,web,2026-08-27 02:00,2026-10-01 11:00,booked,15,0,email,2026-09-29 22:00,self,"missed period, home test positive (triage 24753)",
+A000003,MRN566002,C03,general,teleconsult,walk_in,2026-09-26 13:45,2026-10-01 13:45,completed,15,0,sms,2026-09-28 20:45,self,"missed period, home test positive (triage 14481)",
+A000004,MRN788072,C01,dermatology,teleconsult,app,2026-09-28 03:30,2026-10-01 08:30,no_show,15,0,sms,2026-10-01 06:30,self,chest tightness on stairs (triage 31082),
+A000005,MRN826902,C02,general,new,phone,2026-09-19 08:15,2026-10-01 14:15,completed,30,0,none,,insurance,lower back pain radiating to leg (triage 81768),
+A000006,MRN297584,C06,pediatrics,follow_up,phone,2026-09-21 11:45,2026-10-01 12:45,completed,45,0,email,2026-09-30 04:45,corporate,"missed period, home test positive (triage 32973)",+91 8742625564
+A000007,MRN509486,C04,pediatrics,new,phone,2026-08-26 18:00,2026-10-01 18:00,completed,30,1,none,,corporate,anxiety and poor sleep (triage 93520),
+A000008,MRN990582,C05,dermatology,follow_up,phone,2026-09-02 22:30,2026-10-01 08:30,no_show,20,0,email,2026-09-29 09:30,corporate,anxiety and poor sleep (triage 18178),+91 8137466891
+A000009,MRN730477,C05,gynecology,follow_up,app,2026-09-20 05:45,2026-10-01 16:45,completed,30,0,none,,self,"missed period, home test positive (triage 33028)",
+A000010,MRN894635,C06,cardiology,follow_up,walk_in,2026-08-29 05:00,2026-10-01 13:00,completed,10,2,none,,insurance,anxiety and poor sleep (triage 71570),+91 8221734453
+A000011,MRN298358,C03,orthopedics,follow_up,app,2026-09-07 16:45,2026-10-01 16:45,booked,15,1,whatsapp,2026-09-29 06:45,self,palpitations at night (triage 12383),+91 8201127923
+A000012,MRN217361,C05,orthopedics,teleconsult,app,2026-08-23 04:15,2026-10-01 15:15,completed,10,2,whatsapp,2026-10-01 11:15,corporate,palpitations at night (triage 26927),
+A000013,MRN925747,C05,orthopedics,teleconsult,phone,2026-08-29 10:30,2026-10-01 17:30,booked,45,2,whatsapp,2026-10-01 03:30,insurance,knee pain after fall (triage 71890),
+A000014,MRN507163,C01,dermatology,teleconsult,phone,2026-09-19 02:00,2026-10-01 13:00,cancelled,10,0,whatsapp,2026-09-30 05:00,insurance,knee pain after fall (triage 22026),
+A000015,MRN999907,C01,dermatology,follow_up,web,2026-08-25 13:15,2026-10-01 14:15,booked,20,0,email,2026-09-30 09:15,corporate,burning urination (triage 18909),
+A000016,MRN207178,C03,general,follow_up,web,2026-09-15 02:30,2026-10-01 13:30,completed,30,0,whatsapp,2026-09-29 05:30,insurance,palpitations at night (triage 55908),
+A000017,MRN162401,C05,general,teleconsult,phone,2026-09-21 05:15,2026-10-02 15:15,no_show,30,0,email,2026-09-30 12:15,self,itchy rash after new medication (triage 41566),
+A000018,MRN870639,C02,dermatology,follow_up,phone,2026-09-05 07:15,2026-10-02 16:15,completed,45,0,sms,2026-10-02 08:15,insurance,follow up on thyroid report (triage 43241),
+A000019,MRN661012,C06,general,teleconsult,phone,2026-09-23 05:15,2026-10-02 11:15,completed,45,1,sms,2026-09-30 13:15,insurance,chest tightness on stairs (triage 19704),
+A000020,MRN502620,C03,dermatology,follow_up,web,2026-09-17 06:30,2026-10-02 10:30,completed,20,0,email,2026-09-30 15:30,corporate,chest tightness on stairs (triage 80415),
+A000021,MRN863889,C03,cardiology,new,phone,2026-09-11 08:30,2026-10-02 09:30,completed,45,0,email,2026-10-02 00:30,insurance,anxiety and poor sleep (triage 25208),+91 8312508989
+A000022,MRN816844,C01,pediatrics,new,walk_in,2026-09-05 09:45,2026-10-02 15:45,completed,15,1,sms,2026-09-29 18:45,self,knee pain after fall (triage 87190),+91 8432520842
+A000023,MRN701111,C05,general,teleconsult,web,2026-09-28 10:15,2026-10-02 14:15,no_show,10,0,email,2026-10-01 11:15,self,lower back pain radiating to leg (triage 69482),
+A000024,MRN483213,C04,orthopedics,new,walk_in,2026-09-27 11:30,2026-10-02 12:30,booked,30,0,none,,self,palpitations at night (triage 33521),+91 8127949050
+A000025,MRN178471,C05,general,teleconsult,walk_in,2026-09-28 10:30,2026-10-02 14:30,completed,45,0,sms,2026-09-30 12:30,insurance,anxiety and poor sleep (triage 41438),
+A000026,MRN356870,C02,cardiology,teleconsult,app,2026-09-13 11:45,2026-10-02 11:45,completed,10,2,sms,2026-09-29 14:45,self,palpitations at night (triage 60024),+91 8186061047
+A000027,MRN643869,C06,dermatology,follow_up,walk_in,2026-08-28 08:00,2026-10-02 17:00,completed,10,0,email,2026-10-01 12:00,corporate,skin lesion changing colour (triage 19373),+91 8215655715
+A000028,MRN295600,C02,gynecology,teleconsult,phone,2026-09-26 12:30,2026-10-03 14:30,completed,45,0,sms,2026-10-01 13:30,self,knee pain after fall (triage 36567),+91 8819425516
+A000029,MRN551007,C05,general,new,phone,2026-09-08 17:45,2026-10-03 17:45,completed,45,0,none,,insurance,skin lesion changing colour (triage 52726),+91 8853313794
+A000030,MRN149294,C01,pediatrics,new,walk_in,2026-09-22 03:45,2026-10-03 12:45,completed,15,0,none,,corporate,palpitations at night (triage 71123),
+A000031,MRN700445,C01,pediatrics,follow_up,phone,2026-09-28 01:15,2026-10-03 09:15,completed,20,0,whatsapp,2026-09-30 16:15,self,knee pain after fall (triage 35352),
+A000032,MRN755419,C06,cardiology,follow_up,app,2026-10-02 09:15,2026-10-03 15:15,completed,20,2,none,,corporate,fever and cough in child (triage 70815),
+A000033,MRN935630,C01,cardiology,follow_up,walk_in,2026-08-31 06:45,2026-10-03 15:45,booked,30,0,none,,self,fever and cough in child (triage 44476),
+A000034,MRN716922,C05,dermatology,teleconsult,walk_in,2026-09-30 12:30,2026-10-03 17:30,completed,20,1,sms,2026-10-02 12:30,self,skin lesion changing colour (triage 15289),+91 8838488433
+A000035,MRN628132,C03,cardiology,teleconsult,app,2026-09-12 07:30,2026-10-03 16:30,completed,15,0,email,2026-09-30 20:30,corporate,burning urination (triage 93777),
+A000036,MRN502062,C05,pediatrics,teleconsult,web,2026-08-27 05:45,2026-10-03 09:45,completed,30,1,email,2026-10-01 23:45,insurance,"missed period, home test positive (triage 14166)",
+A000037,MRN834387,C04,gynecology,teleconsult,phone,2026-09-26 09:30,2026-10-03 13:30,completed,15,0,email,2026-10-02 00:30,corporate,fever and cough in child (triage 84739),+91 8161640755
+A000038,MRN405456,C05,cardiology,new,phone,2026-09-05 03:00,2026-10-04 12:00,completed,30,2,email,2026-10-03 04:00,corporate,burning urination (triage 40056),
+A000039,MRN621576,C05,orthopedics,teleconsult,phone,2026-09-28 05:15,2026-10-04 15:15,booked,10,2,sms,2026-10-02 01:15,self,itchy rash after new medication (triage 38359),
+A000040,MRN344160,C06,orthopedics,teleconsult,phone,2026-09-16 04:45,2026-10-04 11:45,completed,10,0,whatsapp,2026-10-03 03:45,self,burning urination (triage 21654),
+A000041,MRN800613,C03,pediatrics,new,web,2026-09-27 04:45,2026-10-04 09:45,completed,30,0,sms,2026-10-01 12:45,self,follow up on thyroid report (triage 46681),
+A000042,MRN788072,C01,pediatrics,teleconsult,walk_in,2026-09-24 07:00,2026-10-04 16:00,completed,15,0,whatsapp,2026-10-04 14:00,self,anxiety and poor sleep (triage 88537),+91 8124431123
+A000043,MRN675663,C04,cardiology,teleconsult,phone,2026-09-19 03:45,2026-10-04 09:45,completed,20,0,sms,2026-10-03 16:45,self,chest tightness on stairs (triage 24017),
+A000044,MRN356870,C05,cardiology,teleconsult,app,2026-09-29 13:45,2026-10-04 14:45,completed,20,1,whatsapp,2026-10-03 08:45,corporate,fever and cough in child (triage 84645),
+A000045,MRN157385,C02,dermatology,new,walk_in,2026-09-15 06:00,2026-10-04 15:00,completed,10,0,whatsapp,2026-10-01 22:00,self,itchy rash after new medication (triage 15490),
+A000046,MRN706104,C03,general,teleconsult,web,2026-09-29 04:30,2026-10-04 11:30,cancelled,15,0,email,2026-10-02 05:30,corporate,anxiety and poor sleep (triage 55039),+91 8455223743
+A000047,MRN217361,C03,pediatrics,new,walk_in,2026-09-08 05:00,2026-10-04 16:00,completed,15,0,whatsapp,2026-10-02 04:00,self,chest tightness on stairs (triage 28518),
+A000048,MRN247651,C02,dermatology,teleconsult,app,2026-09-13 14:45,2026-10-04 14:45,completed,10,3,none,,insurance,itchy rash after new medication (triage 79140),+91 8587025209
+A000049,MRN745102,C01,general,teleconsult,app,2026-09-14 07:30,2026-10-04 11:30,completed,20,1,sms,2026-10-01 19:30,self,chest tightness on stairs (triage 35745),
+A000050,MRN930320,C02,gynecology,new,phone,2026-09-30 06:15,2026-10-04 16:15,completed,30,0,none,,corporate,palpitations at night (triage 60978),
+A000051,MRN800613,C03,gynecology,teleconsult,app,2026-09-03 10:30,2026-10-04 16:30,completed,15,0,whatsapp,2026-10-03 00:30,self,skin lesion changing colour (triage 68088),+91 8277596466
+A000052,MRN938291,C02,orthopedics,new,walk_in,2026-09-06 10:30,2026-10-04 18:30,completed,10,1,sms,2026-10-03 12:30,insurance,follow up on thyroid report (triage 43272),+91 8510984346
+A000053,MRN579416,C03,general,follow_up,walk_in,2026-09-09 02:45,2026-10-04 11:45,completed,45,1,whatsapp,2026-10-01 21:45,insurance,anxiety and poor sleep (triage 92164),
+A000054,MRN302058,C05,pediatrics,follow_up,app,2026-10-04 11:30,2026-10-04 11:30,no_show,15,0,whatsapp,2026-10-03 17:30,insurance,follow up on thyroid report (triage 56998),
+A000055,MRN962237,C06,orthopedics,new,phone,2026-09-13 12:00,2026-10-04 12:00,completed,15,0,none,,self,palpitations at night (triage 57338),
+A000056,MRN705161,C05,general,teleconsult,walk_in,2026-08-30 06:30,2026-10-04 10:30,no_show,45,2,email,2026-10-02 12:30,corporate,palpitations at night (triage 98595),+91 8685344908
+A000057,MRN498361,C01,orthopedics,follow_up,phone,2026-10-04 02:15,2026-10-04 12:15,completed,45,1,whatsapp,2026-10-04 02:15,corporate,skin lesion changing colour (triage 34598),
+A000058,MRN432779,C03,orthopedics,new,walk_in,2026-08-30 07:30,2026-10-04 17:30,completed,30,0,none,,self,itchy rash after new medication (triage 28034),
+A000059,MRN807948,C05,orthopedics,follow_up,app,2026-09-07 17:00,2026-10-05 18:00,completed,20,0,none,,self,palpitations at night (triage 14635),
+A000060,MRN321889,C06,dermatology,teleconsult,phone,2026-09-28 10:00,2026-10-05 12:00,no_show,20,0,none,,insurance,follow up on thyroid report (triage 16099),+91 8517873246
+A000061,MRN641791,C04,dermatology,teleconsult,phone,2026-08-29 16:00,2026-10-05 16:00,no_show,20,0,whatsapp,2026-10-04 03:00,insurance,chest tightness on stairs (triage 91161),+91 8987238232
+A000062,MRN398286,C06,general,follow_up,phone,2026-09-30 08:15,2026-10-05 09:15,completed,15,0,sms,2026-10-04 04:15,corporate,knee pain after fall (triage 87530),+91 8646395413
+A000063,MRN449838,C05,pediatrics,follow_up,app,2026-09-21 15:45,2026-10-05 18:45,no_show,10,0,none,,insurance,burning urination (triage 60712),
+A000064,MRN571180,C04,gynecology,teleconsult,web,2026-09-12 07:15,2026-10-05 08:15,completed,20,0,none,,insurance,chest tightness on stairs (triage 96526),
+A000065,MRN862235,C01,gynecology,teleconsult,walk_in,2026-09-17 05:30,2026-10-05 14:30,completed,45,0,whatsapp,2026-10-02 17:30,corporate,anxiety and poor sleep (triage 63943),+91 8977370745
+A000066,MRN935630,C05,dermatology,teleconsult,phone,2026-10-05 11:30,2026-10-05 12:30,completed,15,0,email,2026-10-03 12:30,self,skin lesion changing colour (triage 16735),
+A000067,MRN999907,C03,orthopedics,teleconsult,walk_in,2026-09-08 03:30,2026-10-05 08:30,completed,45,0,sms,2026-10-05 05:30,insurance,lower back pain radiating to leg (triage 77445),+91 8989286753
+A000068,MRN268419,C03,gynecology,teleconsult,web,2026-09-10 09:00,2026-10-05 09:00,no_show,20,0,sms,2026-10-04 08:00,self,itchy rash after new medication (triage 44042),
+A000069,MRN295428,C03,dermatology,teleconsult,walk_in,2026-09-27 08:15,2026-10-05 18:15,completed,20,1,whatsapp,2026-10-03 12:15,insurance,burning urination (triage 64140),
+A000070,MRN407186,C03,orthopedics,follow_up,app,2026-09-23 23:15,2026-10-06 09:15,no_show,30,0,sms,2026-10-05 22:15,insurance,itchy rash after new medication (triage 20050),
+A000071,MRN514182,C06,cardiology,new,app,2026-09-14 23:45,2026-10-06 10:45,completed,45,2,sms,2026-10-06 03:45,corporate,palpitations at night (triage 93373),+91 8774815840
+A000072,MRN495723,C05,gynecology,new,web,2026-09-14 09:45,2026-10-06 12:45,completed,45,0,email,2026-10-05 14:45,self,follow up on thyroid report (triage 96051),
+A000073,MRN752465,C03,gynecology,new,walk_in,2026-10-06 03:15,2026-10-06 14:15,booked,15,0,sms,2026-10-04 12:15,corporate,fever and cough in child (triage 62176),
+A000074,MRN770040,C03,pediatrics,follow_up,app,2026-08-28 03:15,2026-10-06 14:15,completed,10,1,email,2026-10-05 09:15,self,knee pain after fall (triage 76156),
+A000075,MRN162401,C04,orthopedics,teleconsult,app,2026-08-30 06:45,2026-10-06 09:45,completed,30,3,email,2026-10-05 01:45,corporate,follow up on thyroid report (triage 99524),
+A000076,MRN507163,C03,pediatrics,follow_up,app,2026-09-17 01:00,2026-10-06 08:00,completed,15,0,none,,corporate,fever and cough in child (triage 91578),
+A000077,MRN605664,C02,general,new,walk_in,2026-09-16 12:00,2026-10-06 14:00,completed,15,0,email,2026-10-06 12:00,insurance,skin lesion changing colour (triage 34384),
+A000078,MRN517467,C01,cardiology,follow_up,app,2026-09-21 04:15,2026-10-06 12:15,booked,15,0,whatsapp,2026-10-06 06:15,insurance,"missed period, home test positive (triage 23949)",
+A000079,MRN298358,C04,pediatrics,new,web,2026-09-12 00:45,2026-10-06 10:45,completed,15,0,sms,2026-10-03 17:45,insurance,anxiety and poor sleep (triage 97986),
+A000080,MRN495723,C04,orthopedics,new,walk_in,2026-09-10 07:00,2026-10-06 16:00,completed,45,0,none,,insurance,fever and cough in child (triage 65460),+91 8178450978
+A000081,MRN432779,C01,gynecology,follow_up,app,2026-09-24 06:30,2026-10-06 16:30,completed,15,1,sms,2026-10-06 10:30,corporate,lower back pain radiating to leg (triage 73547),
+A000082,MRN268419,C02,dermatology,teleconsult,web,2026-09-24 00:15,2026-10-06 09:15,no_show,15,0,none,,insurance,anxiety and poor sleep (triage 76805),
+A000083,MRN381933,C05,dermatology,teleconsult,walk_in,2026-09-02 10:30,2026-10-06 13:30,completed,15,0,none,,self,skin lesion changing colour (triage 79924),
+A000084,MRN767281,C04,gynecology,teleconsult,web,2026-10-06 03:30,2026-10-06 09:30,completed,15,0,none,,corporate,lower back pain radiating to leg (triage 39477),
+A000085,MRN207178,C06,cardiology,teleconsult,walk_in,2026-08-28 08:15,2026-10-06 10:15,completed,10,1,email,2026-10-05 18:15,insurance,skin lesion changing colour (triage 95493),
+A000086,MRN432574,C03,cardiology,teleconsult,web,2026-09-18 05:15,2026-10-06 15:15,cancelled,20,0,sms,2026-10-04 10:15,insurance,"missed period, home test positive (triage 85983)",
+A000087,MRN770040,C05,cardiology,teleconsult,app,2026-09-19 22:00,2026-10-07 09:00,booked,20,0,whatsapp,2026-10-05 02:00,corporate,skin lesion changing colour (triage 61221),
+A000088,MRN124578,C05,general,new,app,2026-09-30 04:45,2026-10-07 08:45,completed,45,0,sms,2026-10-05 06:45,insurance,burning urination (triage 69192),
+A000089,MRN994810,C02,orthopedics,teleconsult,phone,2026-09-15 07:15,2026-10-07 09:15,completed,30,1,email,2026-10-04 18:15,insurance,burning urination (triage 15820),
+A000090,MRN566002,C01,dermatology,follow_up,phone,2026-10-06 02:45,2026-10-07 09:45,completed,15,0,none,,insurance,fever and cough in child (triage 76441),+91 8791638205
+A000091,MRN517467,C04,orthopedics,new,web,2026-09-04 16:00,2026-10-07 18:00,cancelled,30,0,whatsapp,2026-10-05 18:00,corporate,follow up on thyroid report (triage 46966),
+A000092,MRN483213,C06,gynecology,teleconsult,app,2026-10-02 09:15,2026-10-07 14:15,booked,10,3,none,,corporate,skin lesion changing colour (triage 55444),
+A000093,MRN241231,C02,general,teleconsult,app,2026-09-26 01:45,2026-10-07 10:45,completed,20,1,sms,2026-10-05 15:45,corporate,itchy rash after new medication (triage 29489),+91 8482984866
+A000094,MRN471406,C02,orthopedics,new,web,2026-10-01 05:00,2026-10-07 14:00,completed,20,0,whatsapp,2026-10-04 19:00,insurance,anxiety and poor sleep (triage 80602),
+A000095,MRN723059,C01,cardiology,follow_up,phone,2026-10-03 04:00,2026-10-07 09:00,completed,30,2,none,,corporate,itchy rash after new medication (triage 83209),
+A000096,MRN654274,C06,gynecology,teleconsult,web,2026-09-20 04:00,2026-10-07 09:00,completed,15,0,email,2026-10-07 07:00,insurance,lower back pain radiating to leg (triage 52660),+91 8527268445
+A000097,MRN772647,C06,dermatology,new,phone,2026-09-18 23:00,2026-10-07 10:00,completed,45,0,email,2026-10-05 04:00,insurance,chest tightness on stairs (triage 60961),
+A000098,MRN852252,C03,dermatology,follow_up,phone,2026-10-02 13:15,2026-10-07 18:15,completed,30,0,whatsapp,2026-10-07 11:15,insurance,fever and cough in child (triage 91895),
+A000099,MRN723059,C05,dermatology,teleconsult,phone,2026-09-08 07:15,2026-10-07 17:15,completed,10,0,none,,self,chest tightness on stairs (triage 76940),+91 8221146522
+A000100,MRN771816,C02,gynecology,new,web,2026-09-17 03:15,2026-10-07 11:15,cancelled,10,0,none,,corporate,lower back pain radiating to leg (triage 73402),
+A000101,MRN954562,C03,general,new,walk_in,2026-09-06 05:45,2026-10-07 12:45,completed,45,0,whatsapp,2026-10-04 15:45,self,palpitations at night (triage 75473),
+A000102,MRN157385,C02,pediatrics,follow_up,web,2026-10-01 08:15,2026-10-07 12:15,completed,10,1,whatsapp,2026-10-06 08:15,corporate,skin lesion changing colour (triage 89325),
+A000103,MRN863889,C02,dermatology,new,app,2026-09-26 06:30,2026-10-07 11:30,completed,20,0,whatsapp,2026-10-07 06:30,insurance,fever and cough in child (triage 60388),+91 8571713733
+A000104,MRN302925,C01,orthopedics,new,app,2026-09-19 06:45,2026-10-07 15:45,completed,15,0,whatsapp,2026-10-04 23:45,corporate,palpitations at night (triage 58367),
+A000105,MRN870639,C05,general,new,phone,2026-09-20 07:30,2026-10-08 08:30,completed,15,1,whatsapp,2026-10-05 11:30,self,knee pain after fall (triage 64939),+91 8343473501
+A000106,MRN356870,C01,cardiology,teleconsult,phone,2026-09-12 11:30,2026-10-08 12:30,completed,10,0,none,,insurance,knee pain after fall (triage 33748),
+A000107,MRN654274,C03,orthopedics,new,app,2026-09-08 09:30,2026-10-08 18:30,completed,15,0,none,,corporate,skin lesion changing colour (triage 86803),+91 8622941659
+A000108,MRN745102,C01,dermatology,new,phone,2026-10-01 15:15,2026-10-08 15:15,cancelled,45,1,whatsapp,2026-10-07 05:15,self,itchy rash after new medication (triage 15824),
+A000109,MRN502062,C05,dermatology,teleconsult,web,2026-09-17 04:45,2026-10-08 13:45,no_show,20,3,none,,self,chest tightness on stairs (triage 53355),
+A000110,MRN302925,C02,orthopedics,teleconsult,phone,2026-09-10 22:45,2026-10-08 09:45,no_show,30,0,sms,2026-10-07 17:45,insurance,lower back pain radiating to leg (triage 54490),
+A000111,MRN915094,C03,cardiology,new,phone,2026-09-10 12:00,2026-10-08 18:00,no_show,20,0,sms,2026-10-07 11:00,self,chest tightness on stairs (triage 36822),+91 8733893350
+A000112,MRN895944,C02,orthopedics,follow_up,phone,2026-09-29 02:30,2026-10-08 08:30,no_show,45,0,whatsapp,2026-10-07 10:30,corporate,chest tightness on stairs (triage 76216),
+A000113,MRN148806,C06,general,teleconsult,app,2026-09-22 04:15,2026-10-08 14:15,completed,20,1,whatsapp,2026-10-06 04:15,corporate,"missed period, home test positive (triage 69541)",+91 8343022230
+A000114,MRN894635,C06,gynecology,teleconsult,web,2026-09-10 18:15,2026-10-08 18:15,completed,10,0,email,2026-10-08 13:15,self,follow up on thyroid report (triage 85231),+91 8977321316
+A000115,MRN706104,C02,pediatrics,new,web,2026-09-25 05:30,2026-10-08 08:30,completed,15,0,whatsapp,2026-10-05 14:30,corporate,anxiety and poor sleep (triage 25980),
+A000116,MRN592889,C02,gynecology,teleconsult,phone,2026-09-09 10:30,2026-10-08 10:30,completed,20,1,none,,self,follow up on thyroid report (triage 66522),+91 8360528469
+A000117,MRN131304,C04,dermatology,follow_up,web,2026-09-06 10:00,2026-10-08 16:00,no_show,15,1,email,2026-10-08 07:00,self,burning urination (triage 40179),
+A000118,MRN297134,C06,cardiology,new,app,2026-09-17 08:15,2026-10-08 14:15,no_show,15,0,sms,2026-10-06 05:15,corporate,chest tightness on stairs (triage 10272),
+A000119,MRN990582,C02,cardiology,follow_up,phone,2026-10-05 22:30,2026-10-08 09:30,no_show,30,0,whatsapp,2026-10-08 04:30,insurance,burning urination (triage 61115),
+A000120,MRN353317,C02,pediatrics,follow_up,web,2026-10-02 09:30,2026-10-08 17:30,completed,45,2,email,2026-10-06 14:30,corporate,palpitations at night (triage 54997),
+A000121,MRN946367,C04,gynecology,follow_up,app,2026-10-05 06:30,2026-10-08 10:30,no_show,10,0,email,2026-10-06 05:30,insurance,lower back pain radiating to leg (triage 87528),
+A000122,MRN269065,C03,general,follow_up,web,2026-09-28 09:00,2026-10-08 11:00,completed,45,0,none,,insurance,itchy rash after new medication (triage 15562),
+A000123,MRN134099,C06,cardiology,new,walk_in,2026-09-17 12:00,2026-10-09 18:00,completed,30,0,sms,2026-10-08 14:00,self,itchy rash after new medication (triage 66331),
+A000124,MRN628132,C06,pediatrics,new,walk_in,2026-09-26 07:45,2026-10-09 12:45,no_show,10,2,whatsapp,2026-10-06 16:45,corporate,itchy rash after new medication (triage 72097),
+A000125,MRN870639,C03,general,new,walk_in,2026-09-21 07:45,2026-10-09 10:45,completed,10,0,email,2026-10-08 11:45,self,lower back pain radiating to leg (triage 43021),
+A000126,MRN849264,C04,gynecology,teleconsult,app,2026-09-12 09:30,2026-10-09 11:30,completed,15,0,none,,corporate,palpitations at night (triage 22641),
+A000127,MRN381933,C04,dermatology,new,web,2026-09-27 01:30,2026-10-09 09:30,completed,30,0,sms,2026-10-08 13:30,self,follow up on thyroid report (triage 19750),
+A000128,MRN650170,C05,gynecology,new,phone,2026-10-05 09:45,2026-10-09 09:45,completed,45,0,none,,insurance,skin lesion changing colour (triage 47386),
+A000129,MRN427243,C04,pediatrics,new,phone,2026-10-07 13:00,2026-10-09 16:00,no_show,20,0,email,2026-10-07 11:00,self,chest tightness on stairs (triage 17296),
+A000130,MRN886044,C05,pediatrics,follow_up,walk_in,2026-09-04 06:30,2026-10-09 13:30,completed,45,0,whatsapp,2026-10-08 20:30,corporate,fever and cough in child (triage 23296),+91 8735506018
+A000131,MRN338893,C02,general,teleconsult,app,2026-09-09 06:15,2026-10-09 08:15,completed,20,0,whatsapp,2026-10-06 15:15,insurance,skin lesion changing colour (triage 27433),
+A000132,MRN771816,C01,gynecology,follow_up,app,2026-10-05 07:15,2026-10-09 15:15,completed,45,0,whatsapp,2026-10-08 09:15,self,itchy rash after new medication (triage 34336),
+A000133,MRN681169,C04,dermatology,follow_up,phone,2026-09-21 06:00,2026-10-09 11:00,completed,20,0,sms,2026-10-09 02:00,corporate,fever and cough in child (triage 59857),+91 8675870926
+A000134,MRN432574,C05,cardiology,follow_up,app,2026-09-11 14:45,2026-10-09 15:45,booked,15,0,whatsapp,2026-10-08 08:45,corporate,knee pain after fall (triage 90838),
+A000135,MRN886044,C02,pediatrics,new,phone,2026-09-13 22:45,2026-10-09 08:45,booked,20,0,none,,self,lower back pain radiating to leg (triage 10871),
+A000136,MRN321889,C06,pediatrics,follow_up,phone,2026-09-16 10:00,2026-10-09 12:00,cancelled,45,1,sms,2026-10-07 20:00,self,chest tightness on stairs (triage 92763),
+A000137,MRN675663,C05,dermatology,new,phone,2026-09-23 04:00,2026-10-09 08:00,completed,45,0,email,2026-10-07 05:00,insurance,chest tightness on stairs (triage 20753),
+A000138,MRN386107,C03,general,new,phone,2026-10-08 08:00,2026-10-10 16:00,booked,10,3,email,2026-10-09 05:00,corporate,chest tightness on stairs (triage 97275),
+A000139,MRN705161,C01,general,follow_up,app,2026-09-16 08:30,2026-10-10 14:30,completed,15,0,sms,2026-10-08 04:30,insurance,skin lesion changing colour (triage 25694),+91 8551416163
+A000140,MRN115620,C03,orthopedics,new,phone,2026-09-27 04:00,2026-10-10 10:00,completed,45,0,sms,2026-10-07 22:00,self,skin lesion changing colour (triage 35387),
+A000141,MRN655816,C06,cardiology,new,web,2026-09-27 04:00,2026-10-10 12:00,completed,20,1,email,2026-10-08 12:00,corporate,anxiety and poor sleep (triage 41987),+91 8109378669
+A000142,MRN178471,C02,gynecology,new,phone,2026-09-02 02:45,2026-10-10 11:45,completed,30,0,email,2026-10-07 16:45,insurance,knee pain after fall (triage 80469),
+A000143,MRN826902,C02,pediatrics,follow_up,phone,2026-09-08 03:30,2026-10-10 12:30,completed,45,0,whatsapp,2026-10-09 00:30,self,palpitations at night (triage 43892),
+A000144,MRN297134,C02,gynecology,follow_up,phone,2026-09-21 07:30,2026-10-10 18:30,completed,15,0,none,,self,palpitations at night (triage 44154),
+A000145,MRN566002,C03,orthopedics,new,phone,2026-09-30 10:30,2026-10-10 18:30,completed,20,1,whatsapp,2026-10-08 15:30,self,follow up on thyroid report (triage 45135),+91 8360348589
+A000146,MRN386107,C03,dermatology,follow_up,web,2026-09-07 06:30,2026-10-10 08:30,completed,30,1,sms,2026-10-08 02:30,insurance,knee pain after fall (triage 75812),
+A000147,MRN452697,C02,general,teleconsult,app,2026-10-04 15:00,2026-10-10 16:00,completed,30,0,none,,corporate,skin lesion changing colour (triage 16970),
+A000148,MRN287923,C05,orthopedics,teleconsult,web,2026-09-27 14:45,2026-10-10 14:45,completed,20,1,none,,insurance,"missed period, home test positive (triage 39271)",
+A000149,MRN178471,C03,orthopedics,new,app,2026-10-06 06:45,2026-10-10 09:45,cancelled,20,0,none,,corporate,"missed period, home test positive (triage 77442)",
+A000150,MRN581834,C04,gynecology,new,web,2026-09-22 08:30,2026-10-10 18:30,completed,10,1,email,2026-10-09 03:30,self,knee pain after fall (triage 79748),
+A000151,MRN390544,C02,general,follow_up,web,2026-09-08 10:45,2026-10-10 14:45,booked,45,0,sms,2026-10-09 14:45,self,burning urination (triage 67208),+91 8964717933
+A000152,MRN877770,C02,general,new,phone,2026-10-09 03:30,2026-10-10 12:30,completed,20,1,none,,insurance,burning urination (triage 11416),
+A000153,MRN697170,C05,orthopedics,teleconsult,walk_in,2026-09-20 06:00,2026-10-10 11:00,completed,30,0,none,,insurance,follow up on thyroid report (triage 22509),
+A000154,MRN968991,C05,gynecology,teleconsult,app,2026-09-21 15:45,2026-10-10 18:45,completed,20,0,email,2026-10-10 01:45,corporate,skin lesion changing colour (triage 12359),
+A000155,MRN736208,C05,dermatology,teleconsult,web,2026-10-01 07:15,2026-10-10 13:15,completed,15,0,whatsapp,2026-10-08 15:15,self,"missed period, home test positive (triage 62932)",+91 8464345779
+A000156,MRN452697,C01,general,teleconsult,walk_in,2026-09-17 02:45,2026-10-10 08:45,completed,15,0,sms,2026-10-08 04:45,self,palpitations at night (triage 13528),
+A000157,MRN427243,C05,pediatrics,follow_up,walk_in,2026-09-06 03:15,2026-10-10 12:15,no_show,15,0,email,2026-10-07 17:15,insurance,fever and cough in child (triage 24831),+91 8750687339
+A000158,MRN252721,C02,pediatrics,new,app,2026-09-06 08:00,2026-10-11 11:00,completed,45,1,whatsapp,2026-10-09 01:00,corporate,chest tightness on stairs (triage 37663),
+A000159,MRN767281,C04,cardiology,new,walk_in,2026-09-06 05:30,2026-10-11 15:30,completed,10,0,none,,corporate,chest tightness on stairs (triage 54600),+91 8618158590
+A000160,MRN816844,C03,pediatrics,new,app,2026-10-05 11:45,2026-10-11 17:45,completed,15,0,none,,self,lower back pain radiating to leg (triage 84442),+91 8908359529
+A000161,MRN475866,C04,gynecology,new,walk_in,2026-09-17 08:30,2026-10-11 14:30,cancelled,45,0,whatsapp,2026-10-09 23:30,insurance,palpitations at night (triage 76166),
+A000162,MRN826902,C01,gynecology,new,phone,2026-09-20 03:15,2026-10-11 09:15,completed,20,1,none,,self,knee pain after fall (triage 78765),
+A000163,MRN886044,C05,general,teleconsult,phone,2026-10-01 09:00,2026-10-11 16:00,completed,45,2,whatsapp,2026-10-10 14:00,corporate,knee pain after fall (triage 50625),
+A000164,MRN496174,C01,orthopedics,new,web,2026-09-16 00:00,2026-10-11 11:00,completed,20,0,sms,2026-10-10 19:00,insurance,anxiety and poor sleep (triage 32060),
+A000165,MRN475866,C01,dermatology,follow_up,web,2026-09-27 07:45,2026-10-11 09:45,completed,30,0,sms,2026-10-11 04:45,insurance,palpitations at night (triage 69458),
+A000166,MRN989965,C06,dermatology,new,web,2026-10-08 10:30,2026-10-11 14:30,completed,45,0,email,2026-10-11 00:30,corporate,knee pain after fall (triage 68274),
+A000167,MRN800613,C01,gynecology,teleconsult,walk_in,2026-09-14 14:00,2026-10-11 18:00,completed,45,1,sms,2026-10-11 03:00,insurance,knee pain after fall (triage 27335),
+A000168,MRN328305,C05,general,teleconsult,phone,2026-10-10 13:45,2026-10-11 14:45,no_show,10,0,whatsapp,2026-10-10 06:45,corporate,palpitations at night (triage 38272),+91 8961464429
+A000169,MRN642641,C01,dermatology,new,phone,2026-09-15 07:15,2026-10-11 09:15,completed,10,0,email,2026-10-08 21:15,insurance,chest tightness on stairs (triage 63165),
+A000170,MRN243366,C05,general,new,web,2026-09-29 04:00,2026-10-11 09:00,completed,30,0,whatsapp,2026-10-09 03:00,insurance,follow up on thyroid report (triage 82201),
+A000171,MRN115620,C04,general,teleconsult,walk_in,2026-09-13 08:45,2026-10-11 15:45,completed,30,0,whatsapp,2026-10-08 16:45,insurance,fever and cough in child (triage 23462),
+A000172,MRN752465,C06,orthopedics,teleconsult,web,2026-09-20 09:45,2026-10-11 16:45,completed,15,0,email,2026-10-09 20:45,insurance,knee pain after fall (triage 20247),
+A000173,MRN605664,C01,gynecology,follow_up,phone,2026-09-30 04:30,2026-10-12 12:30,booked,15,0,none,,self,knee pain after fall (triage 44036),
+A000174,MRN506056,C05,dermatology,new,walk_in,2026-09-27 08:15,2026-10-12 15:15,no_show,10,0,email,2026-10-11 18:15,self,"missed period, home test positive (triage 79614)",
+A000175,MRN390544,C06,cardiology,new,web,2026-10-05 13:45,2026-10-12 13:45,completed,10,1,none,,insurance,fever and cough in child (triage 54573),
+A000176,MRN287923,C06,orthopedics,teleconsult,web,2026-09-11 03:00,2026-10-12 10:00,booked,10,0,none,,insurance,chest tightness on stairs (triage 43966),
+A000177,MRN602584,C03,orthopedics,teleconsult,web,2026-10-12 12:30,2026-10-12 13:30,completed,20,0,whatsapp,2026-10-10 20:30,self,knee pain after fall (triage 59262),+91 8164213574
+A000178,MRN706104,C05,cardiology,follow_up,walk_in,2026-09-06 08:00,2026-10-12 08:00,completed,30,1,email,2026-10-11 18:00,self,"missed period, home test positive (triage 69032)",
+A000179,MRN935630,C05,dermatology,new,web,2026-09-07 01:45,2026-10-12 11:45,cancelled,10,1,email,2026-10-12 07:45,self,follow up on thyroid report (triage 95574),
+A000180,MRN406498,C03,general,new,web,2026-09-14 07:15,2026-10-12 11:15,completed,10,0,email,2026-10-12 07:15,insurance,lower back pain radiating to leg (triage 70355),+91 8935340925
+A000181,MRN390544,C03,general,teleconsult,web,2026-10-01 15:00,2026-10-12 17:00,completed,10,0,whatsapp,2026-10-11 04:00,corporate,follow up on thyroid report (triage 27401),
+A000182,MRN952388,C04,gynecology,new,phone,2026-09-28 15:00,2026-10-12 18:00,completed,45,1,sms,2026-10-11 17:00,self,itchy rash after new medication (triage 96438),+91 8575282430
+A000183,MRN925747,C06,orthopedics,new,phone,2026-09-13 23:00,2026-10-12 08:00,booked,20,1,sms,2026-10-11 23:00,self,anxiety and poor sleep (triage 21442),
+A000184,MRN889742,C05,orthopedics,new,web,2026-10-12 10:15,2026-10-12 14:15,completed,45,0,none,,insurance,burning urination (triage 51611),
+A000185,MRN386107,C05,orthopedics,teleconsult,app,2026-09-03 13:00,2026-10-12 15:00,booked,20,1,email,2026-10-10 07:00,self,skin lesion changing colour (triage 67473),
+A000186,MRN752465,C02,general,new,web,2026-09-29 11:00,2026-10-12 16:00,no_show,30,0,whatsapp,2026-10-11 17:00,corporate,anxiety and poor sleep (triage 27043),
+A000187,MRN687854,C06,cardiology,new,web,2026-10-11 01:00,2026-10-12 09:00,completed,10,0,none,,self,chest tightness on stairs (triage 63611),+91 8517777117
+A000188,MRN236964,C06,gynecology,new,phone,2026-09-25 07:45,2026-10-12 09:45,completed,45,0,none,,self,knee pain after fall (triage 26994),
+A000189,MRN857552,C04,pediatrics,teleconsult,phone,2026-09-15 13:15,2026-10-12 13:15,completed,45,1,whatsapp,2026-10-12 06:15,self,anxiety and poor sleep (triage 77690),
+A000190,MRN889742,C02,orthopedics,follow_up,phone,2026-09-24 09:30,2026-10-12 15:30,completed,20,0,email,2026-10-11 13:30,self,anxiety and poor sleep (triage 57112),
+A000191,MRN217361,C06,orthopedics,new,web,2026-10-09 12:45,2026-10-12 18:45,completed,10,0,email,2026-10-10 21:45,corporate,anxiety and poor sleep (triage 30999),
+A000192,MRN676492,C04,cardiology,new,walk_in,2026-09-06 17:15,2026-10-13 17:15,completed,20,0,email,2026-10-12 16:15,insurance,follow up on thyroid report (triage 37478),
+A000193,MRN886044,C06,general,new,app,2026-09-23 07:45,2026-10-13 11:45,completed,15,0,email,2026-10-12 00:45,insurance,skin lesion changing colour (triage 14766),
+A000194,MRN418773,C02,dermatology,new,web,2026-09-24 13:45,2026-10-13 15:45,completed,45,0,sms,2026-10-11 13:45,insurance,itchy rash after new medication (triage 50416),+91 8936878288
+A000195,MRN800613,C01,cardiology,teleconsult,app,2026-10-11 21:45,2026-10-13 08:45,no_show,15,0,sms,2026-10-11 12:45,self,skin lesion changing colour (triage 92080),
+A000196,MRN563206,C05,dermatology,follow_up,walk_in,2026-09-14 02:45,2026-10-13 10:45,completed,45,0,none,,insurance,skin lesion changing colour (triage 10882),
+A000197,MRN651798,C03,orthopedics,teleconsult,web,2026-09-10 05:15,2026-10-13 08:15,booked,20,2,email,2026-10-11 17:15,self,fever and cough in child (triage 35324),
+A000198,MRN241231,C06,pediatrics,new,phone,2026-09-09 23:00,2026-10-13 09:00,completed,20,0,whatsapp,2026-10-12 02:00,insurance,chest tightness on stairs (triage 54338),+91 8860231136
+A000199,MRN931762,C04,general,new,phone,2026-10-04 02:30,2026-10-13 12:30,cancelled,15,0,none,,corporate,skin lesion changing colour (triage 65769),
+A000200,MRN830813,C04,pediatrics,follow_up,phone,2026-09-27 02:15,2026-10-13 13:15,completed,20,2,whatsapp,2026-10-12 14:15,corporate,knee pain after fall (triage 42264),
+A000201,MRN449885,C04,orthopedics,follow_up,phone,2026-10-13 04:00,2026-10-13 10:00,completed,10,1,sms,2026-10-11 08:00,self,burning urination (triage 28744),
+A000202,MRN670174,C06,orthopedics,teleconsult,walk_in,2026-09-10 13:30,2026-10-13 18:30,completed,15,0,sms,2026-10-11 15:30,corporate,chest tightness on stairs (triage 33492),
+A000203,MRN670174,C03,dermatology,teleconsult,web,2026-09-29 16:30,2026-10-13 16:30,cancelled,30,0,email,2026-10-13 08:30,corporate,burning urination (triage 93906),+91 8793208565
+A000204,MRN134099,C01,gynecology,teleconsult,phone,2026-09-14 05:15,2026-10-13 14:15,completed,20,0,none,,corporate,"missed period, home test positive (triage 89941)",+91 8911331776
+A000205,MRN675663,C05,orthopedics,follow_up,walk_in,2026-09-24 10:15,2026-10-13 16:15,completed,20,0,none,,self,"missed period, home test positive (triage 75148)",
+A000206,MRN615206,C01,orthopedics,teleconsult,web,2026-09-18 10:45,2026-10-13 18:45,completed,45,0,whatsapp,2026-10-11 18:45,self,anxiety and poor sleep (triage 11898),
+A000207,MRN295428,C05,gynecology,follow_up,phone,2026-09-26 09:30,2026-10-14 18:30,completed,10,0,whatsapp,2026-10-12 08:30,self,burning urination (triage 74850),
+A000208,MRN770040,C01,dermatology,teleconsult,walk_in,2026-10-07 08:45,2026-10-14 08:45,completed,30,0,none,,self,skin lesion changing colour (triage 96307),
+A000209,MRN449885,C03,orthopedics,follow_up,phone,2026-09-15 07:30,2026-10-14 15:30,no_show,20,0,email,2026-10-14 05:30,insurance,lower back pain radiating to leg (triage 56116),+91 8488482082
+A000210,MRN675663,C06,gynecology,follow_up,web,2026-09-09 06:00,2026-10-14 17:00,completed,20,0,none,,insurance,skin lesion changing colour (triage 77546),
+A000211,MRN483213,C01,gynecology,teleconsult,phone,2026-09-09 21:45,2026-10-14 08:45,booked,15,0,none,,self,follow up on thyroid report (triage 55421),
+A000212,MRN398286,C04,orthopedics,teleconsult,web,2026-09-25 08:30,2026-10-14 11:30,cancelled,15,0,none,,self,itchy rash after new medication (triage 70742),
+A000213,MRN895944,C01,orthopedics,teleconsult,web,2026-09-20 03:45,2026-10-14 12:45,completed,30,2,email,2026-10-14 06:45,self,skin lesion changing colour (triage 23481),
+A000214,MRN849264,C06,cardiology,teleconsult,phone,2026-10-06 08:15,2026-10-14 14:15,booked,45,0,whatsapp,2026-10-12 03:15,insurance,follow up on thyroid report (triage 63963),
+A000215,MRN791510,C04,dermatology,teleconsult,walk_in,2026-10-02 07:00,2026-10-14 10:00,cancelled,45,1,email,2026-10-12 06:00,corporate,itchy rash after new medication (triage 52874),+91 8579387558
+A000216,MRN621576,C06,dermatology,new,walk_in,2026-09-13 12:30,2026-10-14 17:30,completed,10,0,email,2026-10-13 18:30,self,knee pain after fall (triage 89467),
+A000217,MRN243366,C04,orthopedics,new,web,2026-09-24 10:30,2026-10-14 14:30,booked,10,1,none,,self,"missed period, home test positive (triage 12086)",
+A000218,MRN723059,C01,orthopedics,new,web,2026-10-07 09:45,2026-10-14 10:45,completed,20,0,whatsapp,2026-10-11 19:45,corporate,itchy rash after new medication (triage 27841),
+A000219,MRN615206,C04,orthopedics,teleconsult,walk_in,2026-09-27 15:00,2026-10-14 15:00,cancelled,10,0,email,2026-10-14 03:00,self,follow up on thyroid report (triage 78108),+91 8306372611
+A000220,MRN613392,C01,general,new,phone,2026-09-28 07:30,2026-10-14 10:30,completed,45,0,sms,2026-10-13 14:30,corporate,anxiety and poor sleep (triage 94486),
+A000221,MRN571475,C03,general,new,phone,2026-09-18 04:00,2026-10-14 09:00,completed,15,2,none,,insurance,knee pain after fall (triage 98886),
+A000222,MRN147520,C01,gynecology,teleconsult,phone,2026-10-07 05:30,2026-10-15 11:30,no_show,15,0,email,2026-10-15 08:30,insurance,"missed period, home test positive (triage 49372)",
+A000223,MRN507163,C02,general,teleconsult,walk_in,2026-10-11 00:45,2026-10-15 11:45,completed,15,0,whatsapp,2026-10-15 08:45,insurance,chest tightness on stairs (triage 11034),
+A000224,MRN427564,C03,orthopedics,new,walk_in,2026-09-07 08:45,2026-10-15 08:45,completed,10,0,none,,insurance,itchy rash after new medication (triage 39616),
+A000225,MRN712600,C01,gynecology,new,phone,2026-10-10 07:45,2026-10-15 14:45,completed,45,0,sms,2026-10-14 08:45,corporate,lower back pain radiating to leg (triage 86108),
+A000226,MRN700445,C03,cardiology,teleconsult,web,2026-10-03 05:30,2026-10-15 11:30,completed,45,1,email,2026-10-12 16:30,self,chest tightness on stairs (triage 44818),
+A000227,MRN712600,C02,gynecology,teleconsult,web,2026-09-07 10:45,2026-10-15 16:45,completed,10,0,sms,2026-10-13 15:45,self,anxiety and poor sleep (triage 28631),+91 8382782933
+A000228,MRN758372,C03,general,new,app,2026-10-11 03:30,2026-10-15 09:30,completed,30,0,whatsapp,2026-10-13 19:30,self,knee pain after fall (triage 34477),+91 8276727874
+A000229,MRN156014,C04,cardiology,new,walk_in,2026-09-16 10:15,2026-10-15 15:15,completed,10,0,whatsapp,2026-10-12 22:15,corporate,knee pain after fall (triage 61134),
+A000230,MRN676492,C02,general,teleconsult,phone,2026-09-18 10:30,2026-10-15 16:30,cancelled,20,0,sms,2026-10-14 16:30,insurance,knee pain after fall (triage 66407),+91 8650103906
+A000231,MRN755419,C03,pediatrics,new,phone,2026-09-29 11:30,2026-10-15 11:30,completed,15,0,email,2026-10-15 01:30,self,lower back pain radiating to leg (triage 33836),
+A000232,MRN612681,C03,pediatrics,new,web,2026-09-22 07:45,2026-10-15 15:45,completed,10,0,email,2026-10-14 04:45,corporate,knee pain after fall (triage 32597),
+A000233,MRN353317,C05,gynecology,new,walk_in,2026-09-13 04:30,2026-10-15 08:30,completed,45,0,none,,self,itchy rash after new medication (triage 52475),
+A000234,MRN353317,C01,pediatrics,follow_up,phone,2026-09-25 04:45,2026-10-15 09:45,completed,10,0,sms,2026-10-14 20:45,self,lower back pain radiating to leg (triage 96230),
+A000235,MRN934706,C02,general,follow_up,phone,2026-10-03 08:00,2026-10-15 17:00,completed,30,0,sms,2026-10-14 10:00,corporate,burning urination (triage 80560),+91 8675184133
+A000236,MRN880625,C02,dermatology,new,app,2026-09-21 16:45,2026-10-16 16:45,booked,20,0,sms,2026-10-14 17:45,insurance,follow up on thyroid report (triage 11867),+91 8681958070
+A000237,MRN131304,C03,pediatrics,teleconsult,web,2026-10-12 01:45,2026-10-16 11:45,completed,30,0,email,2026-10-15 02:45,insurance,palpitations at night (triage 24070),
+A000238,MRN397617,C04,general,new,app,2026-09-14 09:00,2026-10-16 09:00,cancelled,45,0,none,,insurance,skin lesion changing colour (triage 27679),+91 8122564042
+A000239,MRN710924,C02,pediatrics,follow_up,phone,2026-09-16 01:30,2026-10-16 11:30,completed,20,0,email,2026-10-14 17:30,corporate,chest tightness on stairs (triage 90109),
+A000240,MRN641791,C06,cardiology,new,app,2026-09-09 06:45,2026-10-16 15:45,no_show,10,0,whatsapp,2026-10-14 04:45,insurance,chest tightness on stairs (triage 97935),+91 8144778934
+A000241,MRN952388,C01,general,new,walk_in,2026-10-09 08:45,2026-10-16 17:45,completed,10,0,none,,insurance,skin lesion changing colour (triage 57423),
+A000242,MRN331362,C04,pediatrics,teleconsult,app,2026-10-10 16:30,2026-10-16 18:30,no_show,30,0,sms,2026-10-16 04:30,self,"missed period, home test positive (triage 88375)",
+A000243,MRN723059,C02,general,new,walk_in,2026-10-14 04:15,2026-10-16 11:15,cancelled,20,0,whatsapp,2026-10-15 01:15,self,palpitations at night (triage 83624),
+A000244,MRN369266,C01,gynecology,new,web,2026-10-02 09:15,2026-10-16 16:15,completed,20,1,email,2026-10-13 22:15,corporate,lower back pain radiating to leg (triage 31816),+91 8863177815
+A000245,MRN612681,C05,cardiology,follow_up,web,2026-10-14 03:30,2026-10-16 13:30,completed,45,1,none,,corporate,fever and cough in child (triage 34530),
+A000246,MRN551007,C03,dermatology,new,walk_in,2026-10-05 00:30,2026-10-16 08:30,completed,10,0,none,,insurance,skin lesion changing colour (triage 81978),
+A000247,MRN651798,C01,gynecology,new,app,2026-09-26 07:45,2026-10-16 13:45,completed,10,0,none,,self,fever and cough in child (triage 47883),
+A000248,MRN790038,C06,cardiology,new,app,2026-09-09 08:45,2026-10-16 12:45,completed,15,1,none,,self,follow up on thyroid report (triage 39872),+91 8499921983
+A000249,MRN295600,C06,cardiology,new,app,2026-10-02 07:45,2026-10-17 15:45,completed,10,1,whatsapp,2026-10-17 01:45,self,chest tightness on stairs (triage 25342),+91 8288648374
+A000250,MRN758372,C05,dermatology,follow_up,walk_in,2026-09-25 12:45,2026-10-17 17:45,completed,30,0,none,,insurance,fever and cough in child (triage 51967),+91 8752612316
+A000251,MRN752465,C04,pediatrics,new,web,2026-10-01 12:15,2026-10-17 13:15,completed,20,1,sms,2026-10-14 19:15,insurance,follow up on thyroid report (triage 41438),+91 8634544468
+A000252,MRN386107,C01,cardiology,new,walk_in,2026-09-18 07:00,2026-10-17 08:00,completed,20,0,none,,insurance,"missed period, home test positive (triage 16201)",
+A000253,MRN880625,C04,pediatrics,teleconsult,phone,2026-09-09 23:00,2026-10-17 09:00,completed,15,0,sms,2026-10-16 18:00,self,skin lesion changing colour (triage 23204),
+A000254,MRN999907,C01,cardiology,follow_up,web,2026-09-29 08:45,2026-10-17 12:45,completed,45,0,whatsapp,2026-10-16 06:45,insurance,lower back pain radiating to leg (triage 98430),+91 8142276290
+A000255,MRN362670,C03,general,teleconsult,web,2026-09-18 03:00,2026-10-17 08:00,no_show,10,0,whatsapp,2026-10-15 03:00,corporate,chest tightness on stairs (triage 51647),
+A000256,MRN369266,C02,dermatology,teleconsult,walk_in,2026-10-11 11:15,2026-10-17 15:15,completed,45,0,whatsapp,2026-10-15 07:15,self,knee pain after fall (triage 55228),+91 8736185374
+A000257,MRN405456,C02,gynecology,teleconsult,phone,2026-10-14 04:30,2026-10-17 14:30,completed,15,0,none,,insurance,itchy rash after new medication (triage 35762),
+A000258,MRN870639,C02,gynecology,follow_up,web,2026-10-09 08:30,2026-10-17 16:30,completed,20,0,whatsapp,2026-10-15 16:30,self,"missed period, home test positive (triage 49737)",
+A000259,MRN915094,C06,general,teleconsult,app,2026-10-17 08:00,2026-10-17 13:00,completed,30,0,email,2026-10-15 10:00,self,palpitations at night (triage 95222),
+A000260,MRN378179,C03,orthopedics,new,app,2026-09-22 03:15,2026-10-17 12:15,no_show,45,0,none,,insurance,chest tightness on stairs (triage 16289),+91 8768081045
+A000261,MRN149849,C06,pediatrics,teleconsult,app,2026-09-14 08:45,2026-10-17 11:45,cancelled,30,1,none,,corporate,knee pain after fall (triage 88706),
+A000262,MRN424487,C06,gynecology,new,app,2026-10-01 09:45,2026-10-17 15:45,completed,10,1,email,2026-10-17 10:45,corporate,anxiety and poor sleep (triage 12416),+91 8242052082
+A000263,MRN432779,C02,gynecology,follow_up,walk_in,2026-09-10 08:45,2026-10-18 12:45,cancelled,10,1,sms,2026-10-18 02:45,self,fever and cough in child (triage 76065),
+A000264,MRN172743,C02,dermatology,teleconsult,walk_in,2026-09-17 10:45,2026-10-18 12:45,completed,20,0,sms,2026-10-17 16:45,self,"missed period, home test positive (triage 95570)",+91 8203717292
+A000265,MRN877770,C06,orthopedics,new,web,2026-10-17 10:15,2026-10-18 17:15,no_show,30,0,whatsapp,2026-10-15 21:15,insurance,fever and cough in child (triage 88842),
+A000266,MRN369266,C03,gynecology,follow_up,web,2026-09-27 06:00,2026-10-18 15:00,completed,30,0,none,,self,follow up on thyroid report (triage 66486),
+A000267,MRN830813,C03,orthopedics,teleconsult,web,2026-09-10 07:15,2026-10-18 10:15,booked,15,0,none,,self,"missed period, home test positive (triage 19323)",+91 8844918299
+A000268,MRN162401,C04,orthopedics,teleconsult,app,2026-09-21 05:30,2026-10-18 08:30,completed,20,0,whatsapp,2026-10-16 07:30,self,follow up on thyroid report (triage 65472),+91 8281849105
+A000269,MRN475866,C05,general,new,walk_in,2026-10-15 07:15,2026-10-18 13:15,completed,45,0,none,,self,itchy rash after new medication (triage 32661),
+A000270,MRN128521,C01,cardiology,new,app,2026-10-10 07:30,2026-10-18 09:30,completed,30,0,email,2026-10-15 20:30,self,palpitations at night (triage 44671),
+A000271,MRN199800,C06,gynecology,teleconsult,phone,2026-10-18 05:45,2026-10-18 14:45,completed,10,0,sms,2026-10-16 07:45,corporate,lower back pain radiating to leg (triage 33966),+91 8322529877
+A000272,MRN952388,C03,orthopedics,teleconsult,web,2026-10-10 07:30,2026-10-18 18:30,no_show,15,0,whatsapp,2026-10-18 00:30,corporate,palpitations at night (triage 15163),
+A000273,MRN483213,C03,cardiology,teleconsult,phone,2026-10-08 05:15,2026-10-18 10:15,completed,30,0,whatsapp,2026-10-15 13:15,corporate,knee pain after fall (triage 21590),+91 8948561949
+A000274,MRN337067,C04,gynecology,new,walk_in,2026-09-28 07:00,2026-10-18 14:00,booked,45,0,email,2026-10-17 13:00,insurance,follow up on thyroid report (triage 25276),
+A000275,MRN149849,C02,cardiology,new,app,2026-10-06 16:30,2026-10-18 17:30,completed,45,0,email,2026-10-18 12:30,insurance,lower back pain radiating to leg (triage 58834),+91 8148056065
+A000276,MRN514182,C06,pediatrics,teleconsult,walk_in,2026-09-21 08:45,2026-10-19 14:45,cancelled,45,0,email,2026-10-18 12:45,insurance,chest tightness on stairs (triage 43919),
+A000277,MRN755419,C03,general,teleconsult,web,2026-10-12 06:45,2026-10-19 08:45,booked,30,1,email,2026-10-16 15:45,self,"missed period, home test positive (triage 86632)",+91 8578366923
+A000278,MRN968991,C06,dermatology,follow_up,phone,2026-10-14 03:00,2026-10-19 10:00,no_show,10,0,sms,2026-10-18 10:00,self,itchy rash after new medication (triage 79250),+91 8565443287
+A000279,MRN506056,C06,general,new,phone,2026-09-25 01:15,2026-10-19 09:15,no_show,20,1,sms,2026-10-17 21:15,insurance,"missed period, home test positive (triage 18462)",+91 8191141575
+A000280,MRN493231,C06,dermatology,teleconsult,walk_in,2026-09-23 15:00,2026-10-19 16:00,completed,10,0,none,,self,follow up on thyroid report (triage 49695),
+A000281,MRN651798,C05,general,teleconsult,app,2026-10-01 06:00,2026-10-19 15:00,completed,15,0,none,,self,lower back pain radiating to leg (triage 57014),+91 8573612883
+A000282,MRN268419,C03,cardiology,teleconsult,walk_in,2026-10-17 14:30,2026-10-19 18:30,completed,45,1,none,,self,burning urination (triage 17914),
+A000283,MRN713304,C05,general,teleconsult,walk_in,2026-09-14 04:30,2026-10-19 09:30,completed,20,0,sms,2026-10-16 22:30,corporate,palpitations at night (triage 67232),
+A000284,MRN968991,C06,general,new,walk_in,2026-09-12 03:00,2026-10-19 09:00,cancelled,30,1,none,,insurance,skin lesion changing colour (triage 53068),
+A000285,MRN247651,C06,gynecology,new,walk_in,2026-10-15 07:00,2026-10-19 15:00,completed,45,0,email,2026-10-17 21:00,corporate,anxiety and poor sleep (triage 41120),
+A000286,MRN147520,C02,cardiology,follow_up,web,2026-10-03 12:15,2026-10-19 18:15,completed,15,0,sms,2026-10-18 08:15,insurance,itchy rash after new medication (triage 97503),
+A000287,MRN332735,C06,gynecology,follow_up,phone,2026-10-02 04:45,2026-10-19 14:45,completed,15,0,none,,corporate,skin lesion changing colour (triage 55303),
+A000288,MRN739821,C04,pediatrics,teleconsult,app,2026-09-14 10:30,2026-10-19 18:30,no_show,30,0,whatsapp,2026-10-17 21:30,insurance,fever and cough in child (triage 57080),
+A000289,MRN899392,C06,orthopedics,follow_up,web,2026-09-15 16:45,2026-10-19 17:45,no_show,45,1,whatsapp,2026-10-18 07:45,corporate,itchy rash after new medication (triage 66815),
+A000290,MRN252721,C05,general,follow_up,walk_in,2026-10-15 04:30,2026-10-19 11:30,no_show,10,3,email,2026-10-18 07:30,self,anxiety and poor sleep (triage 31599),+91 8573175311
+A000291,MRN615206,C04,orthopedics,follow_up,phone,2026-09-10 05:00,2026-10-19 10:00,completed,15,0,email,2026-10-17 02:00,self,skin lesion changing colour (triage 84290),+91 8148230675
+A000292,MRN856511,C01,cardiology,teleconsult,walk_in,2026-10-14 05:30,2026-10-19 13:30,completed,10,0,none,,corporate,chest tightness on stairs (triage 42542),
+A000293,MRN192685,C06,pediatrics,teleconsult,app,2026-10-02 21:30,2026-10-19 08:30,completed,20,0,sms,2026-10-16 12:30,insurance,palpitations at night (triage 49486),
+A000294,MRN931762,C04,general,teleconsult,walk_in,2026-09-25 04:45,2026-10-20 13:45,completed,45,2,email,2026-10-19 17:45,corporate,"missed period, home test positive (triage 20719)",+91 8700678329
+A000295,MRN353317,C04,pediatrics,new,web,2026-10-07 08:15,2026-10-20 11:15,completed,15,3,none,,corporate,chest tightness on stairs (triage 30694),
+A000296,MRN217361,C05,gynecology,follow_up,app,2026-09-11 02:00,2026-10-20 13:00,completed,30,1,none,,insurance,anxiety and poor sleep (triage 30239),+91 8671423878
+A000297,MRN302925,C04,dermatology,new,walk_in,2026-10-01 10:15,2026-10-20 15:15,completed,10,0,whatsapp,2026-10-17 21:15,self,chest tightness on stairs (triage 46949),
+A000298,MRN999907,C04,pediatrics,new,phone,2026-10-18 03:15,2026-10-20 14:15,completed,10,3,email,2026-10-18 16:15,insurance,knee pain after fall (triage 93025),+91 8869920763
+A000299,MRN621576,C05,cardiology,teleconsult,phone,2026-10-10 12:30,2026-10-20 17:30,no_show,15,0,whatsapp,2026-10-20 02:30,corporate,itchy rash after new medication (triage 48466),
+A000300,MRN681169,C05,orthopedics,teleconsult,web,2026-10-02 12:30,2026-10-20 18:30,completed,20,2,none,,insurance,chest tightness on stairs (triage 64167),+91 8175198804
+A000301,MRN199800,C01,pediatrics,follow_up,app,2026-09-16 10:00,2026-10-20 18:00,completed,30,2,sms,2026-10-20 16:00,self,itchy rash after new medication (triage 15855),
+A000302,MRN149294,C03,general,follow_up,web,2026-10-18 07:15,2026-10-20 17:15,booked,30,0,none,,insurance,burning urination (triage 16504),+91 8712945525
+A000303,MRN331362,C06,orthopedics,teleconsult,walk_in,2026-09-18 11:30,2026-10-20 16:30,completed,20,0,email,2026-10-18 06:30,self,follow up on thyroid report (triage 20309),+91 8505752145
+A000304,MRN148806,C04,gynecology,follow_up,walk_in,2026-09-16 23:30,2026-10-20 10:30,completed,15,1,sms,2026-10-17 16:30,corporate,lower back pain radiating to leg (triage 45946),
+A000305,MRN571180,C05,gynecology,new,phone,2026-10-10 05:15,2026-10-20 09:15,completed,10,0,sms,2026-10-19 12:15,corporate,skin lesion changing colour (triage 96503),
+A000306,MRN509486,C03,orthopedics,follow_up,walk_in,2026-10-05 01:00,2026-10-20 10:00,completed,20,1,none,,self,fever and cough in child (triage 26521),+91 8785900498
+A000307,MRN988227,C01,orthopedics,follow_up,app,2026-09-15 08:15,2026-10-20 16:15,no_show,10,0,none,,insurance,itchy rash after new medication (triage 25232),+91 8306113617
+A000308,MRN471406,C04,dermatology,teleconsult,phone,2026-09-11 08:45,2026-10-20 08:45,no_show,10,0,email,2026-10-18 15:45,self,burning urination (triage 33756),
+A000309,MRN134099,C05,orthopedics,new,web,2026-09-23 02:45,2026-10-20 13:45,completed,10,1,email,2026-10-18 09:45,self,"missed period, home test positive (triage 46009)",+91 8562230426
+A000310,MRN935129,C03,cardiology,teleconsult,web,2026-09-16 05:15,2026-10-20 09:15,completed,45,2,sms,2026-10-18 00:15,self,fever and cough in child (triage 32573),+91 8915330746
+A000311,MRN930320,C02,general,new,web,2026-10-11 12:30,2026-10-20 15:30,cancelled,15,0,email,2026-10-18 17:30,corporate,skin lesion changing colour (triage 95185),+91 8705763729
+A000312,MRN268419,C05,gynecology,teleconsult,phone,2026-10-10 10:15,2026-10-20 10:15,no_show,30,0,none,,insurance,knee pain after fall (triage 45875),+91 8963950755
+A000313,MRN338893,C05,gynecology,follow_up,web,2026-09-28 05:30,2026-10-20 16:30,completed,45,0,email,2026-10-18 00:30,corporate,itchy rash after new medication (triage 16733),+91 8821492592
+A000314,MRN432779,C02,gynecology,follow_up,walk_in,2026-10-01 09:00,2026-10-20 18:00,completed,15,0,none,,self,skin lesion changing colour (triage 63314),
+A000315,MRN298358,C05,pediatrics,teleconsult,app,2026-10-15 13:15,2026-10-21 18:15,completed,10,1,none,,corporate,follow up on thyroid report (triage 20671),
+A000316,MRN172743,C03,orthopedics,new,walk_in,2026-10-10 07:30,2026-10-21 17:30,completed,15,0,none,,insurance,fever and cough in child (triage 65175),
+A000317,MRN120012,C02,general,teleconsult,web,2026-10-15 06:15,2026-10-21 13:15,no_show,15,0,email,2026-10-20 09:15,insurance,burning urination (triage 63317),
+A000318,MRN356870,C05,gynecology,teleconsult,phone,2026-10-11 12:30,2026-10-21 17:30,no_show,45,1,email,2026-10-19 09:30,insurance,chest tightness on stairs (triage 30283),
+A000319,MRN252721,C02,orthopedics,teleconsult,app,2026-09-21 01:00,2026-10-21 12:00,no_show,30,0,email,2026-10-19 12:00,self,chest tightness on stairs (triage 18119),+91 8534425000
+A000320,MRN661012,C04,dermatology,new,phone,2026-09-15 07:45,2026-10-21 08:45,completed,20,0,whatsapp,2026-10-18 09:45,self,"missed period, home test positive (triage 63112)",
+A000321,MRN643869,C01,gynecology,teleconsult,web,2026-09-21 09:00,2026-10-21 10:00,no_show,10,0,sms,2026-10-21 07:00,corporate,itchy rash after new medication (triage 99438),
+A000322,MRN170765,C02,general,follow_up,app,2026-09-13 06:45,2026-10-21 13:45,no_show,45,0,sms,2026-10-21 02:45,insurance,lower back pain radiating to leg (triage 49003),
+A000323,MRN566002,C06,orthopedics,teleconsult,app,2026-09-16 02:45,2026-10-21 13:45,completed,20,0,sms,2026-10-19 08:45,self,lower back pain radiating to leg (triage 40868),
+A000324,MRN718238,C04,gynecology,teleconsult,web,2026-09-19 07:30,2026-10-21 10:30,booked,15,0,email,2026-10-20 12:30,corporate,knee pain after fall (triage 34358),
+A000325,MRN496174,C01,gynecology,new,phone,2026-10-16 08:00,2026-10-21 15:00,booked,45,0,sms,2026-10-21 09:00,self,itchy rash after new medication (triage 65660),+91 8462510691
+A000326,MRN452697,C02,dermatology,teleconsult,phone,2026-09-21 04:15,2026-10-21 13:15,cancelled,30,0,none,,self,palpitations at night (triage 19385),+91 8549439439
+A000327,MRN877770,C04,dermatology,follow_up,walk_in,2026-10-20 03:00,2026-10-21 12:00,completed,20,0,email,2026-10-19 18:00,corporate,chest tightness on stairs (triage 17444),+91 8867494254
+A000328,MRN399813,C01,cardiology,new,walk_in,2026-10-13 15:00,2026-10-21 16:00,completed,45,0,email,2026-10-19 02:00,corporate,knee pain after fall (triage 19491),
+A000329,MRN615206,C02,orthopedics,teleconsult,web,2026-09-17 10:00,2026-10-21 16:00,completed,15,0,none,,corporate,follow up on thyroid report (triage 61790),
+A000330,MRN175171,C03,gynecology,follow_up,walk_in,2026-10-13 10:30,2026-10-21 17:30,completed,10,0,none,,self,anxiety and poor sleep (triage 81031),
+A000331,MRN807948,C01,gynecology,follow_up,walk_in,2026-10-19 14:45,2026-10-21 18:45,completed,15,0,whatsapp,2026-10-21 00:45,corporate,anxiety and poor sleep (triage 11979),
+A000332,MRN405456,C03,gynecology,new,web,2026-09-28 09:00,2026-10-21 12:00,completed,20,0,none,,insurance,palpitations at night (triage 65880),
+A000333,MRN157385,C05,general,follow_up,app,2026-09-14 02:30,2026-10-21 13:30,completed,15,0,none,,insurance,itchy rash after new medication (triage 44557),
+A000334,MRN835578,C05,gynecology,new,walk_in,2026-09-27 03:15,2026-10-22 11:15,completed,20,0,none,,insurance,lower back pain radiating to leg (triage 29252),+91 8577681722
+A000335,MRN273429,C06,cardiology,follow_up,walk_in,2026-09-26 13:45,2026-10-22 16:45,completed,15,3,none,,insurance,anxiety and poor sleep (triage 13377),+91 8634102254
+A000336,MRN120012,C03,gynecology,new,walk_in,2026-09-27 10:45,2026-10-22 16:45,no_show,20,0,none,,self,anxiety and poor sleep (triage 55575),
+A000337,MRN566002,C02,orthopedics,follow_up,web,2026-10-04 14:45,2026-10-22 17:45,completed,10,0,sms,2026-10-21 23:45,self,skin lesion changing colour (triage 17500),
+A000338,MRN362670,C04,dermatology,new,phone,2026-10-19 07:30,2026-10-22 17:30,completed,45,1,whatsapp,2026-10-19 19:30,corporate,chest tightness on stairs (triage 10512),
+A000339,MRN115285,C06,gynecology,teleconsult,web,2026-09-17 07:45,2026-10-22 13:45,completed,45,2,whatsapp,2026-10-20 10:45,insurance,chest tightness on stairs (triage 59010),+91 8524126204
+A000340,MRN616697,C03,gynecology,follow_up,phone,2026-10-01 04:45,2026-10-22 10:45,completed,10,1,sms,2026-10-21 07:45,self,fever and cough in child (triage 71641),
+A000341,MRN579416,C02,pediatrics,teleconsult,app,2026-09-21 08:15,2026-10-22 09:15,completed,20,0,whatsapp,2026-10-20 09:15,self,fever and cough in child (triage 60800),+91 8785830039
+A000342,MRN696368,C01,orthopedics,new,app,2026-10-19 16:15,2026-10-22 16:15,completed,20,2,email,2026-10-19 23:15,self,follow up on thyroid report (triage 25674),
+A000343,MRN643869,C04,general,follow_up,phone,2026-10-09 05:30,2026-10-22 11:30,no_show,45,1,sms,2026-10-20 17:30,insurance,fever and cough in child (triage 32562),
+A000344,MRN178471,C06,gynecology,follow_up,walk_in,2026-09-23 11:00,2026-10-22 16:00,completed,45,0,whatsapp,2026-10-22 02:00,corporate,skin lesion changing colour (triage 68160),
+A000345,MRN144556,C01,dermatology,follow_up,web,2026-10-02 12:00,2026-10-22 17:00,completed,20,0,sms,2026-10-21 07:00,insurance,anxiety and poor sleep (triage 55314),+91 8310478294
+A000346,MRN946367,C02,orthopedics,teleconsult,walk_in,2026-10-16 13:15,2026-10-22 14:15,cancelled,20,0,whatsapp,2026-10-19 18:15,insurance,fever and cough in child (triage 81073),+91 8719444168
+A000347,MRN162401,C01,dermatology,follow_up,phone,2026-09-21 14:30,2026-10-22 16:30,completed,10,2,none,,self,itchy rash after new medication (triage 83185),
+A000348,MRN362670,C06,cardiology,teleconsult,walk_in,2026-09-25 07:00,2026-10-22 09:00,completed,30,0,sms,2026-10-20 14:00,insurance,fever and cough in child (triage 18689),+91 8488148108
+A000349,MRN790038,C01,orthopedics,teleconsult,web,2026-10-13 15:45,2026-10-22 18:45,booked,45,2,sms,2026-10-21 18:45,self,itchy rash after new medication (triage 21367),+91 8723639793
+A000350,MRN895944,C01,cardiology,teleconsult,web,2026-10-18 22:15,2026-10-22 08:15,completed,15,0,whatsapp,2026-10-21 14:15,self,itchy rash after new medication (triage 55075),
+A000351,MRN705161,C03,orthopedics,teleconsult,walk_in,2026-10-15 09:30,2026-10-23 13:30,completed,10,0,whatsapp,2026-10-20 20:30,corporate,burning urination (triage 37014),
+A000352,MRN432779,C05,gynecology,follow_up,web,2026-09-15 06:30,2026-10-23 17:30,no_show,30,0,whatsapp,2026-10-22 22:30,self,itchy rash after new medication (triage 95219),+91 8960981766
+A000353,MRN834387,C01,gynecology,follow_up,walk_in,2026-09-16 23:00,2026-10-23 08:00,completed,10,0,sms,2026-10-20 16:00,insurance,palpitations at night (triage 38383),+91 8479375261
+A000354,MRN287923,C05,general,new,walk_in,2026-09-15 07:45,2026-10-23 08:45,completed,30,0,sms,2026-10-20 14:45,self,burning urination (triage 52884),+91 8405602327
+A000355,MRN894635,C05,general,follow_up,walk_in,2026-10-03 02:30,2026-10-23 11:30,completed,30,0,email,2026-10-22 03:30,self,palpitations at night (triage 25291),
+A000356,MRN542639,C03,dermatology,new,app,2026-10-10 13:00,2026-10-23 16:00,completed,10,1,email,2026-10-22 00:00,insurance,itchy rash after new medication (triage 11229),
+A000357,MRN767281,C02,general,teleconsult,phone,2026-09-21 06:45,2026-10-23 11:45,completed,30,0,email,2026-10-22 16:45,insurance,knee pain after fall (triage 64725),+91 8181229381
+A000358,MRN882115,C05,pediatrics,teleconsult,walk_in,2026-09-30 04:15,2026-10-23 10:15,cancelled,45,1,sms,2026-10-22 15:15,insurance,"missed period, home test positive (triage 65664)",+91 8105025879
+A000359,MRN752465,C06,pediatrics,follow_up,phone,2026-09-30 08:15,2026-10-23 12:15,completed,20,2,whatsapp,2026-10-21 11:15,self,chest tightness on stairs (triage 90246),
+A000360,MRN701111,C03,general,teleconsult,app,2026-09-18 06:45,2026-10-23 09:45,completed,45,0,whatsapp,2026-10-22 16:45,corporate,burning urination (triage 61793),
+A000361,MRN483213,C04,general,follow_up,phone,2026-10-11 07:45,2026-10-23 18:45,completed,20,0,email,2026-10-21 21:45,insurance,knee pain after fall (triage 70500),
+A000362,MRN128521,C01,general,follow_up,app,2026-09-15 07:30,2026-10-23 12:30,completed,30,0,none,,corporate,skin lesion changing colour (triage 66950),
+A000363,MRN502062,C01,orthopedics,teleconsult,web,2026-09-17 04:30,2026-10-23 14:30,completed,20,1,whatsapp,2026-10-21 08:30,self,burning urination (triage 86838),+91 8107313685
+A000364,MRN798526,C05,orthopedics,teleconsult,phone,2026-10-12 02:00,2026-10-23 11:00,completed,10,0,none,,insurance,skin lesion changing colour (triage 14616),
+A000365,MRN162401,C05,general,follow_up,app,2026-10-06 07:00,2026-10-23 10:00,completed,20,0,email,2026-10-22 00:00,corporate,lower back pain radiating to leg (triage 57871),
+A000366,MRN628132,C04,gynecology,new,app,2026-10-22 02:45,2026-10-23 08:45,completed,20,1,sms,2026-10-20 23:45,insurance,"missed period, home test positive (triage 65038)",
+A000367,MRN247651,C03,dermatology,follow_up,phone,2026-09-27 06:30,2026-10-23 15:30,completed,30,0,none,,corporate,follow up on thyroid report (triage 27839),
+A000368,MRN681169,C04,gynecology,new,phone,2026-09-26 10:45,2026-10-24 17:45,completed,20,2,sms,2026-10-22 11:45,corporate,lower back pain radiating to leg (triage 84437),
+A000369,MRN877770,C02,general,teleconsult,app,2026-10-04 05:30,2026-10-24 13:30,completed,30,0,none,,insurance,anxiety and poor sleep (triage 96543),
+A000370,MRN544884,C03,dermatology,teleconsult,web,2026-09-16 05:15,2026-10-24 13:15,completed,15,0,whatsapp,2026-10-23 19:15,corporate,palpitations at night (triage 74146),
+A000371,MRN199800,C05,general,teleconsult,phone,2026-10-16 10:00,2026-10-24 17:00,completed,30,1,none,,corporate,lower back pain radiating to leg (triage 72168),+91 8750755007
+A000372,MRN116535,C01,gynecology,new,web,2026-09-18 01:00,2026-10-24 08:00,no_show,20,0,whatsapp,2026-10-23 23:00,self,follow up on thyroid report (triage 48178),+91 8283383758
+A000373,MRN602584,C03,pediatrics,follow_up,phone,2026-09-20 07:30,2026-10-24 13:30,completed,20,0,sms,2026-10-24 02:30,insurance,itchy rash after new medication (triage 77235),+91 8457854301
+A000374,MRN337067,C05,general,new,walk_in,2026-10-15 05:45,2026-10-24 09:45,completed,30,0,sms,2026-10-23 10:45,corporate,anxiety and poor sleep (triage 92417),+91 8660092439
+A000375,MRN149294,C04,cardiology,teleconsult,walk_in,2026-10-24 03:00,2026-10-24 12:00,booked,10,0,sms,2026-10-22 03:00,self,palpitations at night (triage 82254),
+A000376,MRN791510,C05,cardiology,teleconsult,walk_in,2026-10-15 08:45,2026-10-24 15:45,booked,20,0,whatsapp,2026-10-23 02:45,corporate,anxiety and poor sleep (triage 26178),
+A000377,MRN661012,C01,pediatrics,teleconsult,walk_in,2026-10-13 09:45,2026-10-24 16:45,completed,20,0,sms,2026-10-24 12:45,self,lower back pain radiating to leg (triage 91690),+91 8405026875
+A000378,MRN331362,C06,general,teleconsult,app,2026-09-21 13:45,2026-10-25 16:45,completed,30,3,email,2026-10-25 03:45,self,knee pain after fall (triage 96158),+91 8925705408
+A000379,MRN697170,C06,general,teleconsult,walk_in,2026-10-24 05:00,2026-10-25 11:00,booked,30,0,sms,2026-10-24 18:00,corporate,skin lesion changing colour (triage 88724),+91 8550698784
+A000380,MRN930320,C06,cardiology,new,walk_in,2026-09-27 07:30,2026-10-25 15:30,completed,15,0,whatsapp,2026-10-24 02:30,corporate,follow up on thyroid report (triage 64111),
+A000381,MRN807948,C03,cardiology,follow_up,phone,2026-10-23 03:00,2026-10-25 08:00,completed,10,0,sms,2026-10-24 20:00,corporate,palpitations at night (triage 53816),
+A000382,MRN356870,C02,dermatology,teleconsult,walk_in,2026-10-07 07:30,2026-10-25 09:30,completed,20,2,none,,insurance,lower back pain radiating to leg (triage 17755),
+A000383,MRN128521,C03,orthopedics,new,app,2026-09-18 11:15,2026-10-25 16:15,cancelled,15,0,none,,insurance,burning urination (triage 40144),
+A000384,MRN207178,C03,general,follow_up,phone,2026-10-16 12:00,2026-10-25 12:00,completed,15,0,none,,insurance,lower back pain radiating to leg (triage 39142),
+A000385,MRN772647,C04,pediatrics,follow_up,walk_in,2026-10-14 03:30,2026-10-25 10:30,cancelled,10,0,sms,2026-10-24 03:30,corporate,skin lesion changing colour (triage 99864),
+A000386,MRN496174,C03,pediatrics,new,phone,2026-09-29 05:00,2026-10-25 12:00,completed,15,3,email,2026-10-22 20:00,insurance,anxiety and poor sleep (triage 67990),
+A000387,MRN994810,C05,pediatrics,new,walk_in,2026-09-20 07:00,2026-10-25 08:00,no_show,30,1,sms,2026-10-24 20:00,insurance,follow up on thyroid report (triage 75568),
+A000388,MRN957236,C06,orthopedics,teleconsult,web,2026-09-20 22:00,2026-10-25 09:00,no_show,20,0,whatsapp,2026-10-23 02:00,corporate,palpitations at night (triage 58929),
+A000389,MRN128521,C05,pediatrics,follow_up,phone,2026-10-15 08:45,2026-10-25 18:45,no_show,15,0,none,,self,palpitations at night (triage 69891),+91 8255423216
+A000390,MRN247651,C01,dermatology,teleconsult,walk_in,2026-10-12 00:15,2026-10-25 11:15,completed,20,0,sms,2026-10-24 22:15,corporate,anxiety and poor sleep (triage 82366),
+A000391,MRN115620,C01,cardiology,follow_up,walk_in,2026-10-01 03:30,2026-10-25 08:30,completed,10,1,sms,2026-10-22 16:30,self,skin lesion changing colour (triage 14984),
+A000392,MRN199800,C05,orthopedics,teleconsult,app,2026-10-09 09:45,2026-10-25 17:45,completed,15,0,none,,self,lower back pain radiating to leg (triage 31394),
+A000393,MRN877770,C03,pediatrics,follow_up,app,2026-09-24 04:45,2026-10-25 11:45,completed,10,0,email,2026-10-23 13:45,insurance,skin lesion changing colour (triage 93335),
+A000394,MRN449838,C03,dermatology,teleconsult,app,2026-09-27 10:30,2026-10-26 16:30,completed,15,1,none,,self,lower back pain radiating to leg (triage 83109),+91 8471780550
+A000395,MRN542639,C06,gynecology,teleconsult,phone,2026-10-12 05:15,2026-10-26 16:15,completed,10,0,email,2026-10-23 23:15,insurance,lower back pain radiating to leg (triage 39584),+91 8593618024
+A000396,MRN681169,C06,pediatrics,follow_up,web,2026-09-25 23:30,2026-10-26 09:30,completed,10,0,whatsapp,2026-10-24 13:30,insurance,lower back pain radiating to leg (triage 46117),
+A000397,MRN717158,C04,gynecology,new,app,2026-10-24 05:30,2026-10-26 14:30,completed,20,0,email,2026-10-24 01:30,insurance,itchy rash after new medication (triage 97611),
+A000398,MRN642641,C05,general,teleconsult,app,2026-10-05 12:00,2026-10-26 18:00,completed,30,0,email,2026-10-25 00:00,corporate,lower back pain radiating to leg (triage 22133),
+A000399,MRN124578,C06,cardiology,follow_up,app,2026-10-22 07:45,2026-10-26 08:45,completed,10,2,none,,self,palpitations at night (triage 43865),
+A000400,MRN972422,C05,dermatology,follow_up,phone,2026-10-18 02:30,2026-10-26 10:30,completed,10,0,sms,2026-10-26 07:30,insurance,burning urination (triage 44896),+91 8878904054
+A000401,MRN696368,C01,orthopedics,teleconsult,phone,2026-10-05 08:45,2026-10-26 16:45,completed,45,1,whatsapp,2026-10-24 08:45,self,fever and cough in child (triage 22796),
+A000402,MRN541238,C06,orthopedics,teleconsult,web,2026-10-02 10:15,2026-10-26 13:15,completed,20,1,sms,2026-10-25 15:15,self,anxiety and poor sleep (triage 71500),+91 8522573122
+A000403,MRN449885,C04,dermatology,new,walk_in,2026-10-05 03:00,2026-10-26 10:00,completed,30,3,email,2026-10-23 16:00,insurance,follow up on thyroid report (triage 40725),+91 8913056114
+A000404,MRN172743,C04,pediatrics,new,web,2026-10-05 12:45,2026-10-26 18:45,completed,45,1,email,2026-10-24 05:45,corporate,itchy rash after new medication (triage 47588),
+A000405,MRN830813,C06,general,teleconsult,walk_in,2026-09-28 22:00,2026-10-26 08:00,cancelled,20,0,sms,2026-10-25 08:00,corporate,chest tightness on stairs (triage 77416),+91 8272085040
+A000406,MRN199800,C06,cardiology,new,app,2026-10-15 06:15,2026-10-27 13:15,completed,15,0,whatsapp,2026-10-25 02:15,corporate,"missed period, home test positive (triage 18265)",+91 8323905598
+A000407,MRN834387,C04,orthopedics,teleconsult,phone,2026-10-18 14:00,2026-10-27 16:00,completed,10,0,email,2026-10-25 14:00,self,knee pain after fall (triage 54164),
+A000408,MRN935630,C04,general,teleconsult,phone,2026-10-06 11:00,2026-10-27 15:00,no_show,15,0,whatsapp,2026-10-25 20:00,corporate,anxiety and poor sleep (triage 44634),+91 8304412014
+A000409,MRN573762,C01,dermatology,follow_up,web,2026-10-15 08:45,2026-10-27 17:45,booked,20,1,email,2026-10-25 09:45,self,chest tightness on stairs (triage 32181),
+A000410,MRN398286,C06,general,teleconsult,phone,2026-10-24 06:15,2026-10-27 17:15,completed,20,0,whatsapp,2026-10-26 15:15,insurance,itchy rash after new medication (triage 46975),
+A000411,MRN566002,C06,general,teleconsult,web,2026-10-01 13:30,2026-10-27 16:30,cancelled,30,0,email,2026-10-27 12:30,corporate,"missed period, home test positive (triage 91810)",+91 8988307034
+A000412,MRN148806,C05,dermatology,teleconsult,web,2026-10-16 10:15,2026-10-27 12:15,completed,20,0,email,2026-10-26 21:15,self,follow up on thyroid report (triage 72934),
+A000413,MRN247651,C01,dermatology,new,walk_in,2026-09-28 09:00,2026-10-27 14:00,completed,20,0,sms,2026-10-26 10:00,corporate,palpitations at night (triage 78065),
+A000414,MRN705161,C06,orthopedics,follow_up,walk_in,2026-10-12 12:00,2026-10-27 15:00,completed,15,0,whatsapp,2026-10-27 11:00,self,chest tightness on stairs (triage 11068),+91 8358496878
+A000415,MRN482287,C01,orthopedics,follow_up,app,2026-10-02 04:00,2026-10-27 14:00,completed,20,0,whatsapp,2026-10-26 20:00,corporate,burning urination (triage 15577),+91 8602117720
+A000416,MRN356870,C01,pediatrics,new,walk_in,2026-10-25 02:00,2026-10-27 11:00,completed,30,1,whatsapp,2026-10-24 20:00,insurance,anxiety and poor sleep (triage 33024),
+A000417,MRN650170,C03,orthopedics,follow_up,app,2026-10-05 12:30,2026-10-27 16:30,no_show,15,0,email,2026-10-25 23:30,corporate,burning urination (triage 35889),+91 8172990342
+A000418,MRN691181,C02,cardiology,new,app,2026-10-17 06:00,2026-10-27 13:00,completed,45,0,whatsapp,2026-10-25 19:00,insurance,"missed period, home test positive (triage 79659)",+91 8607715409
+A000419,MRN495723,C03,dermatology,follow_up,web,2026-10-04 12:00,2026-10-27 12:00,completed,10,0,none,,corporate,skin lesion changing colour (triage 78319),+91 8759232775
+A000420,MRN243366,C03,orthopedics,follow_up,app,2026-10-11 12:30,2026-10-27 17:30,completed,45,0,none,,corporate,burning urination (triage 96429),
+A000421,MRN808217,C01,gynecology,follow_up,web,2026-10-04 10:00,2026-10-27 10:00,completed,15,0,email,2026-10-25 15:00,self,palpitations at night (triage 78536),
+A000422,MRN115285,C03,cardiology,new,web,2026-09-19 10:15,2026-10-27 11:15,booked,20,2,none,,self,burning urination (triage 62895),+91 8575428708
+A000423,MRN791510,C05,pediatrics,new,phone,2026-10-27 09:30,2026-10-27 18:30,cancelled,45,2,none,,corporate,"missed period, home test positive (triage 85714)",+91 8124523882
+A000424,MRN368757,C05,general,follow_up,walk_in,2026-10-07 12:30,2026-10-27 16:30,completed,20,2,sms,2026-10-25 19:30,corporate,burning urination (triage 55551),
+A000425,MRN788072,C01,cardiology,teleconsult,app,2026-09-23 09:15,2026-10-27 15:15,completed,20,0,whatsapp,2026-10-26 16:15,insurance,"missed period, home test positive (triage 62744)",
+A000426,MRN309958,C01,gynecology,new,app,2026-10-22 06:15,2026-10-27 08:15,completed,10,1,email,2026-10-27 04:15,self,burning urination (triage 75781),
+A000427,MRN368757,C02,gynecology,new,phone,2026-10-21 18:00,2026-10-28 18:00,completed,45,1,sms,2026-10-26 00:00,insurance,burning urination (triage 87528),
+A000428,MRN713304,C01,orthopedics,follow_up,app,2026-09-24 12:30,2026-10-28 14:30,completed,30,1,whatsapp,2026-10-26 06:30,corporate,itchy rash after new medication (triage 23022),
+A000429,MRN956936,C06,gynecology,new,phone,2026-10-20 06:15,2026-10-28 17:15,completed,20,0,sms,2026-10-26 05:15,insurance,anxiety and poor sleep (triage 19806),
+A000430,MRN199800,C06,dermatology,follow_up,web,2026-09-19 14:00,2026-10-28 16:00,completed,30,0,email,2026-10-28 13:00,insurance,skin lesion changing colour (triage 32112),
+A000431,MRN432574,C01,dermatology,teleconsult,walk_in,2026-10-21 08:15,2026-10-28 16:15,completed,10,2,none,,self,chest tightness on stairs (triage 24106),+91 8448083405
+A000432,MRN571475,C02,gynecology,new,web,2026-10-25 04:45,2026-10-28 14:45,no_show,45,1,none,,corporate,itchy rash after new medication (triage 33204),
+A000433,MRN295428,C04,dermatology,follow_up,app,2026-10-12 14:30,2026-10-28 15:30,cancelled,10,0,none,,insurance,skin lesion changing colour (triage 80061),
+A000434,MRN605664,C03,gynecology,teleconsult,web,2026-09-30 07:30,2026-10-28 11:30,completed,45,2,none,,corporate,skin lesion changing colour (triage 22160),+91 8640579275
+A000435,MRN386107,C04,general,teleconsult,phone,2026-10-15 07:00,2026-10-28 11:00,completed,20,0,email,2026-10-25 12:00,corporate,anxiety and poor sleep (triage 65329),+91 8553530308
+A000436,MRN700445,C06,dermatology,new,phone,2026-09-27 14:30,2026-10-28 18:30,completed,30,0,email,2026-10-26 09:30,self,burning urination (triage 96174),+91 8565398341
+A000437,MRN418773,C05,orthopedics,new,walk_in,2026-10-05 23:00,2026-10-28 10:00,completed,20,0,none,,corporate,follow up on thyroid report (triage 21613),+91 8197460038
+A000438,MRN131304,C02,dermatology,teleconsult,walk_in,2026-10-24 05:45,2026-10-29 15:45,completed,30,2,sms,2026-10-28 20:45,corporate,itchy rash after new medication (triage 95754),
+A000439,MRN697170,C03,cardiology,teleconsult,app,2026-10-24 05:30,2026-10-29 09:30,booked,10,1,none,,insurance,lower back pain radiating to leg (triage 53352),
+A000440,MRN566002,C01,general,new,phone,2026-09-29 00:30,2026-10-29 09:30,completed,30,2,sms,2026-10-27 12:30,self,fever and cough in child (triage 81736),
+A000441,MRN935630,C05,cardiology,teleconsult,web,2026-10-25 05:00,2026-10-29 16:00,no_show,45,0,none,,corporate,knee pain after fall (triage 56086),
+A000442,MRN706104,C04,orthopedics,follow_up,app,2026-09-25 00:15,2026-10-29 08:15,completed,20,2,none,,self,itchy rash after new medication (triage 30694),
+A000443,MRN830813,C05,orthopedics,follow_up,walk_in,2026-10-25 09:30,2026-10-29 18:30,completed,10,2,email,2026-10-28 19:30,corporate,anxiety and poor sleep (triage 77478),+91 8379196159
+A000444,MRN788072,C06,dermatology,follow_up,walk_in,2026-10-05 07:30,2026-10-29 13:30,completed,15,1,none,,corporate,burning urination (triage 50583),
+A000445,MRN691181,C02,cardiology,follow_up,app,2026-10-05 03:00,2026-10-29 13:00,completed,20,0,sms,2026-10-29 00:00,self,anxiety and poor sleep (triage 44009),
+A000446,MRN381933,C05,orthopedics,teleconsult,web,2026-09-29 12:15,2026-10-29 12:15,completed,30,0,email,2026-10-28 06:15,self,"missed period, home test positive (triage 85872)",+91 8449533660
+A000447,MRN170765,C06,dermatology,new,walk_in,2026-10-22 05:30,2026-10-29 14:30,completed,45,0,sms,2026-10-29 05:30,self,follow up on thyroid report (triage 56581),
+A000448,MRN321889,C06,cardiology,teleconsult,app,2026-10-14 06:15,2026-10-29 15:15,completed,15,2,none,,corporate,chest tightness on stairs (triage 91085),
+A000449,MRN767281,C06,general,follow_up,phone,2026-10-17 06:15,2026-10-29 11:15,completed,30,0,whatsapp,2026-10-28 11:15,self,follow up on thyroid report (triage 30682),+91 8652330791
+A000450,MRN430770,C01,dermatology,teleconsult,phone,2026-10-12 11:45,2026-10-29 15:45,completed,15,0,email,2026-10-27 11:45,corporate,fever and cough in child (triage 52024),+91 8523825241
+A000451,MRN134099,C01,cardiology,teleconsult,app,2026-10-16 12:30,2026-10-29 12:30,completed,30,0,none,,insurance,itchy rash after new medication (triage 69031),+91 8387674630
+A000452,MRN989965,C02,dermatology,teleconsult,phone,2026-10-17 04:15,2026-10-29 09:15,completed,30,0,none,,self,fever and cough in child (triage 71425),+91 8977167594
+A000453,MRN295428,C02,general,follow_up,web,2026-10-06 10:00,2026-10-29 16:00,completed,45,1,none,,self,skin lesion changing colour (triage 82625),
+A000454,MRN309958,C03,cardiology,teleconsult,phone,2026-10-16 09:15,2026-10-30 14:15,no_show,45,0,sms,2026-10-28 23:15,corporate,palpitations at night (triage 90993),
+A000455,MRN294540,C03,general,teleconsult,app,2026-10-18 11:45,2026-10-30 15:45,booked,15,0,whatsapp,2026-10-30 03:45,self,"missed period, home test positive (triage 56874)",
+A000456,MRN178471,C01,cardiology,new,app,2026-10-02 08:15,2026-10-30 18:15,no_show,15,2,none,,insurance,knee pain after fall (triage 59668),+91 8857937896
+A000457,MRN390544,C06,pediatrics,new,phone,2026-09-22 08:30,2026-10-30 15:30,completed,10,0,none,,insurance,chest tightness on stairs (triage 15083),
+A000458,MRN570910,C04,general,teleconsult,phone,2026-10-12 07:45,2026-10-30 15:45,completed,10,0,none,,corporate,chest tightness on stairs (triage 56240),
+A000459,MRN790551,C03,cardiology,teleconsult,walk_in,2026-10-10 05:30,2026-10-30 12:30,no_show,20,1,whatsapp,2026-10-28 09:30,insurance,lower back pain radiating to leg (triage 69289),
+A000460,MRN661012,C01,cardiology,teleconsult,phone,2026-10-23 15:30,2026-10-30 18:30,completed,45,2,sms,2026-10-28 11:30,insurance,anxiety and poor sleep (triage 69611),+91 8591309026
+A000461,MRN946367,C03,general,new,web,2026-10-20 04:30,2026-10-30 14:30,completed,10,1,email,2026-10-28 03:30,self,fever and cough in child (triage 78415),
+A000462,MRN228676,C02,cardiology,teleconsult,app,2026-09-22 11:15,2026-10-30 11:15,completed,10,0,email,2026-10-29 14:15,corporate,lower back pain radiating to leg (triage 76375),+91 8682293392
+A000463,MRN628132,C01,orthopedics,follow_up,app,2026-10-16 16:45,2026-10-30 16:45,cancelled,20,0,whatsapp,2026-10-27 20:45,self,itchy rash after new medication (triage 14665),
+A000464,MRN605664,C05,orthopedics,new,app,2026-09-24 17:30,2026-10-30 18:30,no_show,30,0,whatsapp,2026-10-29 13:30,corporate,knee pain after fall (triage 62834),
+A000465,MRN502620,C06,dermatology,follow_up,app,2026-09-30 14:00,2026-10-30 17:00,cancelled,45,0,sms,2026-10-29 15:00,corporate,"missed period, home test positive (triage 71048)",
+A000466,MRN790551,C05,pediatrics,follow_up,walk_in,2026-10-13 05:15,2026-10-30 12:15,completed,30,0,none,,corporate,fever and cough in child (triage 57200),
+A000467,MRN605664,C01,gynecology,follow_up,web,2026-10-11 09:30,2026-10-30 15:30,completed,20,0,sms,2026-10-29 20:30,self,itchy rash after new medication (triage 76516),
+A000468,MRN149294,C04,dermatology,follow_up,phone,2026-10-26 14:15,2026-10-30 18:15,completed,10,1,sms,2026-10-30 04:15,insurance,palpitations at night (triage 58336),
+A000469,MRN605664,C04,pediatrics,follow_up,phone,2026-09-30 10:30,2026-10-30 12:30,no_show,10,0,sms,2026-10-29 02:30,insurance,palpitations at night (triage 15675),+91 8149535331
+A000470,MRN268419,C03,orthopedics,follow_up,walk_in,2026-09-25 01:15,2026-10-30 09:15,completed,20,0,whatsapp,2026-10-29 21:15,insurance,palpitations at night (triage 38234),
+A000471,MRN843440,C02,pediatrics,teleconsult,app,2026-09-24 00:45,2026-10-30 09:45,completed,30,0,whatsapp,2026-10-29 10:45,corporate,burning urination (triage 18126),
+A000472,MRN643869,C06,cardiology,new,walk_in,2026-09-22 07:45,2026-10-30 12:45,no_show,15,0,email,2026-10-28 11:45,self,follow up on thyroid report (triage 37330),+91 8824046527
+A000473,MRN247651,C02,cardiology,new,app,2026-10-07 02:00,2026-10-30 13:00,cancelled,20,0,whatsapp,2026-10-28 02:00,corporate,burning urination (triage 87715),+91 8176644622
+A000474,MRN880625,C06,pediatrics,follow_up,app,2026-10-15 08:15,2026-10-31 08:15,completed,15,0,whatsapp,2026-10-29 15:15,self,palpitations at night (triage 61858),
+A000475,MRN194321,C05,cardiology,new,app,2026-09-22 09:15,2026-10-31 15:15,no_show,45,0,whatsapp,2026-10-29 02:15,corporate,anxiety and poor sleep (triage 82406),
+A000476,MRN124578,C05,orthopedics,teleconsult,phone,2026-10-30 13:45,2026-10-31 13:45,completed,30,0,none,,corporate,"missed period, home test positive (triage 60593)",
+A000477,MRN502620,C06,dermatology,new,web,2026-10-27 14:30,2026-10-31 18:30,cancelled,30,1,email,2026-10-30 02:30,self,skin lesion changing colour (triage 33175),
+A000478,MRN252721,C04,pediatrics,new,web,2026-10-09 14:45,2026-10-31 18:45,completed,30,0,whatsapp,2026-10-30 15:45,corporate,"missed period, home test positive (triage 74491)",+91 8907434097
+A000479,MRN670174,C02,general,new,phone,2026-09-27 09:45,2026-10-31 14:45,booked,20,0,sms,2026-10-30 09:45,insurance,follow up on thyroid report (triage 56651),+91 8512580881
+A000480,MRN378179,C02,gynecology,teleconsult,walk_in,2026-10-19 09:15,2026-10-31 13:15,completed,15,1,sms,2026-10-29 15:15,insurance,knee pain after fall (triage 13775),
+A000481,MRN406498,C02,orthopedics,follow_up,walk_in,2026-10-15 01:15,2026-10-31 08:15,cancelled,15,1,whatsapp,2026-10-29 03:15,insurance,anxiety and poor sleep (triage 87551),
+A000482,MRN834387,C02,cardiology,teleconsult,walk_in,2026-09-29 12:45,2026-10-31 17:45,completed,45,0,none,,insurance,knee pain after fall (triage 60299),+91 8566142023
+A000483,MRN806196,C02,gynecology,follow_up,app,2026-10-19 11:15,2026-10-31 13:15,booked,20,0,none,,insurance,skin lesion changing colour (triage 21991),
+A000484,MRN551007,C06,pediatrics,follow_up,app,2026-10-26 09:15,2026-10-31 16:15,completed,15,2,whatsapp,2026-10-31 14:15,self,knee pain after fall (triage 83058),
+A000485,MRN835578,C01,general,new,web,2026-10-17 08:30,2026-10-31 18:30,completed,10,0,sms,2026-10-30 16:30,self,lower back pain radiating to leg (triage 25633),
+A000486,MRN295600,C05,orthopedics,teleconsult,walk_in,2026-10-04 14:15,2026-11-01 18:15,no_show,20,0,none,,corporate,lower back pain radiating to leg (triage 12985),
+A000487,MRN498361,C05,pediatrics,teleconsult,phone,2026-10-03 14:30,2026-11-01 16:30,completed,15,0,whatsapp,2026-11-01 10:30,self,chest tightness on stairs (triage 32749),
+A000488,MRN802114,C06,dermatology,teleconsult,walk_in,2026-10-24 14:15,2026-11-01 16:15,completed,20,0,email,2026-10-31 01:15,self,burning urination (triage 31678),+91 8323181230
+A000489,MRN228676,C04,general,new,walk_in,2026-10-21 08:30,2026-11-01 11:30,no_show,45,1,email,2026-10-30 02:30,corporate,itchy rash after new medication (triage 21768),+91 8606905629
+A000490,MRN544884,C06,cardiology,follow_up,walk_in,2026-10-13 05:45,2026-11-01 12:45,completed,30,1,none,,corporate,"missed period, home test positive (triage 95638)",+91 8897192511
+A000491,MRN723059,C05,pediatrics,new,phone,2026-10-03 04:00,2026-11-01 13:00,completed,15,0,sms,2026-10-31 10:00,corporate,knee pain after fall (triage 31725),
+A000492,MRN405456,C05,gynecology,teleconsult,walk_in,2026-10-06 09:30,2026-11-01 17:30,completed,15,0,email,2026-11-01 05:30,corporate,chest tightness on stairs (triage 41614),
+A000493,MRN337067,C03,cardiology,follow_up,phone,2026-09-23 13:45,2026-11-01 14:45,booked,45,1,whatsapp,2026-11-01 02:45,corporate,"missed period, home test positive (triage 97129)",
+A000494,MRN178471,C06,dermatology,follow_up,phone,2026-10-02 02:00,2026-11-01 13:00,completed,20,0,whatsapp,2026-10-30 05:00,self,fever and cough in child (triage 60909),
+A000495,MRN386107,C02,dermatology,follow_up,web,2026-10-24 05:00,2026-11-01 13:00,completed,15,0,none,,insurance,"missed period, home test positive (triage 66084)",+91 8380959640
+A000496,MRN298358,C01,dermatology,follow_up,walk_in,2026-10-26 09:15,2026-11-01 11:15,no_show,15,0,none,,self,itchy rash after new medication (triage 12764),
+A000497,MRN449838,C03,orthopedics,follow_up,phone,2026-10-07 03:00,2026-11-01 10:00,completed,45,1,whatsapp,2026-10-29 19:00,self,chest tightness on stairs (triage 98134),+91 8822743431
+A000498,MRN452697,C06,dermatology,follow_up,phone,2026-10-19 09:15,2026-11-01 14:15,completed,30,1,sms,2026-10-30 19:15,self,itchy rash after new medication (triage 89241),
+A000499,MRN952388,C06,cardiology,teleconsult,walk_in,2026-11-01 07:45,2026-11-01 09:45,completed,30,1,email,2026-10-31 19:45,self,follow up on thyroid report (triage 64431),+91 8557376208
+A000500,MRN886044,C04,cardiology,follow_up,walk_in,2026-10-07 07:45,2026-11-01 12:45,completed,30,0,none,,corporate,lower back pain radiating to leg (triage 37231),
+A000501,MRN570910,C06,general,follow_up,phone,2026-10-27 04:45,2026-11-01 10:45,completed,30,0,whatsapp,2026-11-01 03:45,insurance,skin lesion changing colour (triage 58635),
+A000502,MRN378179,C05,pediatrics,teleconsult,app,2026-10-09 11:30,2026-11-02 16:30,booked,10,0,email,2026-11-02 03:30,self,"missed period, home test positive (triage 36066)",+91 8857033441
+A000503,MRN675663,C02,cardiology,follow_up,walk_in,2026-10-26 12:45,2026-11-02 16:45,completed,20,0,none,,corporate,"missed period, home test positive (triage 91131)",+91 8963906097
+A000504,MRN641791,C04,general,new,web,2026-10-23 05:15,2026-11-02 15:15,booked,15,1,none,,insurance,knee pain after fall (triage 66530),+91 8498860682
+A000505,MRN298358,C05,cardiology,follow_up,walk_in,2026-10-02 02:15,2026-11-02 10:15,completed,20,1,none,,insurance,knee pain after fall (triage 84157),
+A000506,MRN935129,C03,gynecology,teleconsult,phone,2026-10-31 04:00,2026-11-02 13:00,booked,30,1,email,2026-10-31 08:00,insurance,fever and cough in child (triage 70412),+91 8964448197
+A000507,MRN507163,C03,gynecology,follow_up,walk_in,2026-10-14 06:00,2026-11-02 14:00,completed,20,0,email,2026-10-30 16:00,corporate,follow up on thyroid report (triage 48644),
+A000508,MRN170765,C05,dermatology,new,web,2026-10-17 05:15,2026-11-02 16:15,booked,45,0,email,2026-11-02 04:15,corporate,skin lesion changing colour (triage 88565),
+A000509,MRN915094,C05,dermatology,follow_up,web,2026-10-01 07:30,2026-11-02 14:30,completed,45,0,email,2026-10-31 00:30,self,"missed period, home test positive (triage 87233)",
+A000510,MRN172743,C02,general,teleconsult,web,2026-10-17 05:15,2026-11-02 15:15,completed,20,2,none,,self,"missed period, home test positive (triage 41661)",
+A000511,MRN863889,C06,gynecology,teleconsult,app,2026-10-21 22:45,2026-11-02 08:45,completed,45,0,sms,2026-11-01 09:45,self,chest tightness on stairs (triage 55617),
+A000512,MRN369266,C01,dermatology,new,phone,2026-10-05 07:30,2026-11-02 17:30,completed,30,0,whatsapp,2026-10-31 18:30,corporate,anxiety and poor sleep (triage 58708),
+A000513,MRN717158,C01,cardiology,new,walk_in,2026-10-28 03:15,2026-11-03 12:15,no_show,45,2,none,,insurance,palpitations at night (triage 37654),
+A000514,MRN935630,C04,gynecology,follow_up,walk_in,2026-10-10 05:30,2026-11-03 14:30,completed,20,1,whatsapp,2026-11-01 11:30,insurance,skin lesion changing colour (triage 81392),
+A000515,MRN972422,C04,dermatology,new,app,2026-09-28 09:45,2026-11-03 11:45,no_show,15,0,none,,corporate,anxiety and poor sleep (triage 30704),
+A000516,MRN938291,C01,gynecology,new,app,2026-10-14 04:15,2026-11-03 11:15,completed,30,1,whatsapp,2026-10-31 12:15,corporate,anxiety and poor sleep (triage 36323),+91 8753641429
+A000517,MRN745102,C04,general,new,walk_in,2026-10-27 23:30,2026-11-03 10:30,no_show,20,2,email,2026-11-02 11:30,self,knee pain after fall (triage 40078),
+A000518,MRN691181,C02,gynecology,follow_up,phone,2026-10-05 15:15,2026-11-03 16:15,booked,10,0,none,,self,skin lesion changing colour (triage 64347),
+A000519,MRN862235,C02,orthopedics,follow_up,phone,2026-10-30 07:00,2026-11-03 14:00,booked,10,0,whatsapp,2026-11-03 00:00,corporate,palpitations at night (triage 17788),+91 8986134496
+A000520,MRN705161,C02,gynecology,teleconsult,phone,2026-10-23 03:30,2026-11-03 09:30,completed,20,0,email,2026-11-02 10:30,self,lower back pain radiating to leg (triage 53131),
+A000521,MRN930320,C03,orthopedics,new,app,2026-10-30 03:15,2026-11-03 10:15,completed,10,1,whatsapp,2026-11-02 15:15,insurance,itchy rash after new medication (triage 66305),
+A000522,MRN650170,C01,cardiology,follow_up,app,2026-10-06 07:15,2026-11-03 12:15,completed,10,0,whatsapp,2026-11-02 10:15,insurance,burning urination (triage 47302),
+A000523,MRN791510,C06,orthopedics,new,walk_in,2026-10-28 08:00,2026-11-03 08:00,completed,10,0,email,2026-11-02 00:00,insurance,lower back pain radiating to leg (triage 64605),
+A000524,MRN294540,C02,cardiology,teleconsult,web,2026-10-02 11:45,2026-11-03 13:45,completed,15,0,whatsapp,2026-11-02 12:45,self,lower back pain radiating to leg (triage 69040),+91 8826933344
+A000525,MRN948784,C02,pediatrics,follow_up,walk_in,2026-09-28 05:15,2026-11-03 11:15,completed,20,0,sms,2026-11-01 05:15,corporate,lower back pain radiating to leg (triage 93165),+91 8585197656
+A000526,MRN368757,C02,pediatrics,follow_up,app,2026-11-03 05:15,2026-11-03 14:15,completed,45,3,email,2026-11-02 10:15,insurance,burning urination (triage 58361),+91 8506458544
+A000527,MRN427564,C03,dermatology,new,phone,2026-10-11 06:30,2026-11-03 16:30,completed,15,0,whatsapp,2026-11-01 07:30,self,lower back pain radiating to leg (triage 42370),
+A000528,MRN642641,C06,orthopedics,follow_up,walk_in,2026-11-03 08:45,2026-11-03 12:45,completed,20,1,email,2026-11-03 07:45,insurance,palpitations at night (triage 84965),
+A000529,MRN356870,C06,cardiology,teleconsult,walk_in,2026-11-02 23:30,2026-11-04 08:30,completed,20,0,none,,insurance,skin lesion changing colour (triage 46037),+91 8982025966
+A000530,MRN935129,C06,cardiology,follow_up,phone,2026-10-23 13:30,2026-11-04 17:30,completed,45,0,sms,2026-11-02 06:30,self,chest tightness on stairs (triage 42708),
+A000531,MRN931762,C02,dermatology,teleconsult,app,2026-10-24 08:45,2026-11-04 16:45,completed,10,0,none,,insurance,burning urination (triage 73698),
+A000532,MRN808217,C03,pediatrics,new,web,2026-10-20 00:45,2026-11-04 10:45,no_show,45,0,email,2026-11-02 18:45,self,burning urination (triage 30378),
+A000533,MRN134099,C05,dermatology,teleconsult,phone,2026-10-23 04:00,2026-11-04 10:00,no_show,15,0,whatsapp,2026-11-02 09:00,insurance,anxiety and poor sleep (triage 87755),
+A000534,MRN128521,C02,cardiology,new,app,2026-10-23 01:15,2026-11-04 11:15,completed,20,0,email,2026-11-03 11:15,insurance,knee pain after fall (triage 59015),+91 8148034823
+A000535,MRN144556,C02,pediatrics,new,walk_in,2026-10-04 02:45,2026-11-04 09:45,no_show,15,0,email,2026-11-01 20:45,insurance,knee pain after fall (triage 28385),
+A000536,MRN544884,C06,pediatrics,new,walk_in,2026-10-16 01:30,2026-11-04 10:30,completed,15,0,none,,self,anxiety and poor sleep (triage 10093),
+A000537,MRN730477,C03,dermatology,follow_up,phone,2026-10-20 03:15,2026-11-04 10:15,completed,15,0,sms,2026-11-03 19:15,insurance,knee pain after fall (triage 96174),
+A000538,MRN170765,C05,gynecology,follow_up,walk_in,2026-10-06 10:15,2026-11-04 13:15,completed,30,1,sms,2026-11-03 23:15,corporate,"missed period, home test positive (triage 48539)",+91 8430971625
+A000539,MRN234370,C06,general,teleconsult,phone,2026-11-02 02:30,2026-11-04 08:30,completed,15,0,none,,insurance,follow up on thyroid report (triage 57130),
+A000540,MRN252721,C03,orthopedics,follow_up,app,2026-10-20 01:45,2026-11-04 10:45,completed,30,1,sms,2026-11-01 18:45,corporate,anxiety and poor sleep (triage 77767),
+A000541,MRN410018,C01,gynecology,teleconsult,web,2026-10-07 02:00,2026-11-05 11:00,completed,15,0,sms,2026-11-03 05:00,corporate,itchy rash after new medication (triage 52457),+91 8196097520
+A000542,MRN807948,C02,general,new,app,2026-10-08 15:45,2026-11-05 18:45,completed,30,0,email,2026-11-05 11:45,self,fever and cough in child (triage 50623),
+A000543,MRN573762,C04,pediatrics,teleconsult,app,2026-10-21 02:00,2026-11-05 10:00,completed,15,0,sms,2026-11-03 08:00,corporate,burning urination (triage 21382),
+A000544,MRN144914,C02,orthopedics,new,app,2026-10-31 09:15,2026-11-05 13:15,cancelled,20,2,sms,2026-11-03 05:15,self,follow up on thyroid report (triage 44035),+91 8882474430
+A000545,MRN364670,C04,pediatrics,follow_up,phone,2026-09-27 14:00,2026-11-05 14:00,completed,15,0,email,2026-11-04 18:00,insurance,follow up on thyroid report (triage 28188),
+A000546,MRN274431,C02,dermatology,teleconsult,web,2026-09-29 02:45,2026-11-05 09:45,no_show,10,2,whatsapp,2026-11-05 03:45,self,knee pain after fall (triage 15598),+91 8618654728
+A000547,MRN772647,C04,orthopedics,teleconsult,phone,2026-11-04 06:45,2026-11-05 14:45,completed,45,1,whatsapp,2026-11-03 06:45,self,fever and cough in child (triage 83014),
+A000548,MRN344160,C06,cardiology,teleconsult,phone,2026-11-03 07:30,2026-11-05 12:30,completed,15,0,whatsapp,2026-11-03 09:30,self,anxiety and poor sleep (triage 50701),+91 8160011755
+A000549,MRN356870,C05,dermatology,new,phone,2026-09-28 00:45,2026-11-05 10:45,completed,15,2,email,2026-11-03 23:45,corporate,itchy rash after new medication (triage 99912),
+A000550,MRN570910,C01,cardiology,new,web,2026-10-11 09:15,2026-11-05 17:15,no_show,10,1,whatsapp,2026-11-03 07:15,insurance,fever and cough in child (triage 53530),
+A000551,MRN418773,C04,dermatology,new,phone,2026-10-09 05:30,2026-11-05 10:30,completed,45,0,email,2026-11-05 05:30,corporate,anxiety and poor sleep (triage 41361),
+A000552,MRN337067,C05,gynecology,follow_up,app,2026-10-01 01:30,2026-11-05 10:30,completed,15,1,email,2026-11-02 18:30,insurance,anxiety and poor sleep (triage 53834),
+A000553,MRN790551,C06,gynecology,teleconsult,web,2026-09-28 05:45,2026-11-06 12:45,completed,20,0,sms,2026-11-03 13:45,self,itchy rash after new medication (triage 26515),+91 8275582084
+A000554,MRN642641,C05,general,teleconsult,walk_in,2026-10-11 22:30,2026-11-06 08:30,completed,20,0,none,,insurance,itchy rash after new medication (triage 92694),
+A000555,MRN739821,C03,pediatrics,new,web,2026-09-29 04:45,2026-11-06 08:45,completed,10,0,whatsapp,2026-11-05 07:45,insurance,itchy rash after new medication (triage 97575),+91 8233528692
+A000556,MRN734504,C04,dermatology,new,phone,2026-10-19 09:15,2026-11-06 10:15,completed,20,1,email,2026-11-04 07:15,self,follow up on thyroid report (triage 98780),+91 8721174460
+A000557,MRN681169,C06,gynecology,follow_up,phone,2026-10-09 11:00,2026-11-06 13:00,completed,45,0,sms,2026-11-05 07:00,insurance,itchy rash after new medication (triage 43449),+91 8100659487
+A000558,MRN302925,C02,gynecology,teleconsult,app,2026-10-04 08:45,2026-11-06 10:45,booked,10,0,whatsapp,2026-11-05 16:45,corporate,burning urination (triage 60141),+91 8469731085
+A000559,MRN808217,C02,dermatology,follow_up,web,2026-10-19 05:15,2026-11-06 13:15,completed,20,0,email,2026-11-06 10:15,self,fever and cough in child (triage 37898),
+A000560,MRN571475,C06,pediatrics,new,web,2026-10-18 09:00,2026-11-06 10:00,cancelled,30,0,sms,2026-11-05 20:00,corporate,chest tightness on stairs (triage 42476),
+A000561,MRN771816,C02,dermatology,new,web,2026-10-23 05:45,2026-11-06 13:45,completed,15,1,whatsapp,2026-11-05 16:45,insurance,burning urination (triage 53174),
+A000562,MRN650270,C06,orthopedics,teleconsult,phone,2026-10-13 09:45,2026-11-06 11:45,cancelled,45,0,email,2026-11-03 22:45,insurance,itchy rash after new medication (triage 54539),+91 8150550370
+A000563,MRN541238,C01,general,teleconsult,web,2026-10-23 08:00,2026-11-06 11:00,booked,20,0,none,,self,palpitations at night (triage 83612),
+A000564,MRN157385,C04,cardiology,follow_up,web,2026-10-26 07:45,2026-11-06 13:45,completed,20,2,sms,2026-11-04 19:45,self,anxiety and poor sleep (triage 78533),
+A000565,MRN398286,C03,cardiology,new,web,2026-10-30 21:00,2026-11-06 08:00,completed,45,0,email,2026-11-03 22:00,insurance,itchy rash after new medication (triage 37234),
+A000566,MRN147520,C04,dermatology,new,app,2026-11-06 16:45,2026-11-06 16:45,completed,20,0,none,,corporate,chest tightness on stairs (triage 33496),
+A000567,MRN886044,C06,orthopedics,new,walk_in,2026-11-03 14:00,2026-11-06 17:00,completed,30,0,email,2026-11-06 05:00,self,itchy rash after new medication (triage 87596),
+A000568,MRN217361,C01,orthopedics,follow_up,web,2026-10-25 23:00,2026-11-06 09:00,completed,10,0,email,2026-11-04 04:00,insurance,chest tightness on stairs (triage 50263),
+A000569,MRN207178,C05,orthopedics,new,app,2026-11-06 09:30,2026-11-06 12:30,completed,45,0,sms,2026-11-04 07:30,insurance,lower back pain radiating to leg (triage 40464),
+A000570,MRN437858,C04,general,new,web,2026-10-20 06:45,2026-11-06 15:45,cancelled,15,1,email,2026-11-05 11:45,self,"missed period, home test positive (triage 44798)",+91 8784323026
+A000571,MRN641791,C05,orthopedics,new,web,2026-10-01 02:00,2026-11-06 10:00,completed,30,0,email,2026-11-04 17:00,insurance,skin lesion changing colour (triage 71433),
+A000572,MRN506056,C02,dermatology,teleconsult,phone,2026-10-28 08:15,2026-11-07 15:15,completed,20,1,none,,corporate,knee pain after fall (triage 39568),+91 8791131078
+A000573,MRN170765,C01,dermatology,new,walk_in,2026-09-29 06:30,2026-11-07 12:30,no_show,30,2,sms,2026-11-07 07:30,insurance,skin lesion changing colour (triage 58843),+91 8929465434
+A000574,MRN154780,C04,gynecology,follow_up,web,2026-11-06 02:45,2026-11-07 09:45,no_show,45,1,whatsapp,2026-11-06 09:45,corporate,palpitations at night (triage 64850),
+A000575,MRN935630,C02,pediatrics,teleconsult,web,2026-09-29 09:45,2026-11-07 14:45,no_show,15,2,email,2026-11-06 07:45,insurance,itchy rash after new medication (triage 31928),
+A000576,MRN968991,C03,general,teleconsult,app,2026-11-01 08:15,2026-11-07 11:15,completed,45,1,whatsapp,2026-11-06 04:15,insurance,burning urination (triage 49740),
+A000577,MRN616697,C01,dermatology,new,app,2026-10-20 04:45,2026-11-07 13:45,completed,15,3,email,2026-11-07 02:45,self,follow up on thyroid report (triage 36425),
+A000578,MRN645166,C04,gynecology,follow_up,walk_in,2026-10-13 08:15,2026-11-07 16:15,no_show,30,0,sms,2026-11-05 07:15,self,palpitations at night (triage 11907),+91 8718825382
+A000579,MRN925747,C05,orthopedics,follow_up,phone,2026-10-29 11:45,2026-11-07 14:45,booked,20,1,email,2026-11-05 08:45,insurance,fever and cough in child (triage 46340),
+A000580,MRN131304,C05,pediatrics,follow_up,web,2026-11-07 13:00,2026-11-07 14:00,completed,10,0,whatsapp,2026-11-05 23:00,corporate,anxiety and poor sleep (triage 61748),+91 8842677911
+A000581,MRN894635,C05,cardiology,teleconsult,walk_in,2026-10-20 01:00,2026-11-07 09:00,completed,15,1,whatsapp,2026-11-06 18:00,corporate,lower back pain radiating to leg (triage 72437),
+A000582,MRN613392,C05,dermatology,new,phone,2026-10-28 05:30,2026-11-07 13:30,completed,15,0,sms,2026-11-05 01:30,insurance,fever and cough in child (triage 18826),
+A000583,MRN397617,C04,cardiology,teleconsult,web,2026-10-11 08:00,2026-11-07 08:00,completed,20,0,email,2026-11-05 19:00,self,itchy rash after new medication (triage 24744),
+A000584,MRN675663,C06,general,follow_up,phone,2026-10-17 00:00,2026-11-07 10:00,completed,45,2,none,,self,palpitations at night (triage 89482),
+A000585,MRN369266,C05,general,follow_up,walk_in,2026-09-29 08:15,2026-11-07 18:15,completed,45,0,email,2026-11-05 12:15,self,chest tightness on stairs (triage 22159),+91 8876760205
+A000586,MRN502062,C05,orthopedics,new,phone,2026-10-16 06:30,2026-11-07 15:30,no_show,45,0,sms,2026-11-06 04:30,corporate,skin lesion changing colour (triage 65310),
+A000587,MRN696368,C02,dermatology,follow_up,web,2026-10-20 08:30,2026-11-08 08:30,completed,10,0,none,,corporate,itchy rash after new medication (triage 62527),+91 8289723049
+A000588,MRN948784,C01,orthopedics,follow_up,walk_in,2026-10-07 10:00,2026-11-08 16:00,completed,20,0,whatsapp,2026-11-06 16:00,self,skin lesion changing colour (triage 27892),+91 8480040183
+A000589,MRN954562,C03,pediatrics,follow_up,app,2026-10-01 01:15,2026-11-08 12:15,completed,20,0,sms,2026-11-07 01:15,corporate,burning urination (triage 22747),+91 8874044785
+A000590,MRN691181,C05,dermatology,teleconsult,phone,2026-10-24 06:15,2026-11-08 14:15,completed,30,1,none,,corporate,palpitations at night (triage 70291),
+A000591,MRN790551,C02,orthopedics,follow_up,walk_in,2026-10-28 08:30,2026-11-08 11:30,completed,15,0,email,2026-11-08 06:30,corporate,follow up on thyroid report (triage 71475),
+A000592,MRN830451,C01,gynecology,new,phone,2026-10-02 09:00,2026-11-08 10:00,booked,15,0,whatsapp,2026-11-06 10:00,corporate,palpitations at night (triage 73613),
+A000593,MRN681169,C03,general,teleconsult,phone,2026-11-05 12:30,2026-11-08 15:30,booked,20,0,whatsapp,2026-11-08 11:30,corporate,palpitations at night (triage 69164),
+A000594,MRN571180,C03,cardiology,teleconsult,phone,2026-10-22 11:30,2026-11-08 17:30,completed,15,1,none,,insurance,"missed period, home test positive (triage 40975)",+91 8383693003
+A000595,MRN826902,C01,cardiology,new,walk_in,2026-10-04 11:15,2026-11-08 16:15,booked,15,0,none,,corporate,"missed period, home test positive (triage 51502)",+91 8838807776
+A000596,MRN962237,C03,cardiology,follow_up,phone,2026-10-23 11:45,2026-11-08 11:45,completed,15,0,sms,2026-11-06 19:45,insurance,fever and cough in child (triage 97348),
+A000597,MRN294540,C06,orthopedics,teleconsult,phone,2026-10-10 06:15,2026-11-08 16:15,completed,45,0,none,,insurance,knee pain after fall (triage 73713),+91 8546255891
+A000598,MRN808217,C04,orthopedics,new,phone,2026-10-21 09:15,2026-11-08 13:15,no_show,30,1,email,2026-11-06 02:15,corporate,chest tightness on stairs (triage 93039),+91 8320567261
+A000599,MRN338893,C06,orthopedics,teleconsult,app,2026-10-29 09:15,2026-11-08 14:15,completed,45,0,none,,insurance,knee pain after fall (triage 10494),
+A000600,MRN297134,C06,general,new,app,2026-10-29 06:30,2026-11-08 17:30,booked,20,1,sms,2026-11-08 08:30,insurance,burning urination (triage 18449),
+A000601,MRN234370,C05,dermatology,new,walk_in,2026-09-30 10:15,2026-11-08 11:15,completed,30,0,none,,insurance,skin lesion changing colour (triage 42624),
+A000602,MRN621576,C04,gynecology,new,web,2026-11-07 07:45,2026-11-08 11:45,no_show,30,3,whatsapp,2026-11-06 04:45,insurance,itchy rash after new medication (triage 46216),+91 8792532533
+A000603,MRN745102,C04,orthopedics,teleconsult,walk_in,2026-10-22 06:00,2026-11-08 09:00,completed,15,1,sms,2026-11-06 22:00,self,knee pain after fall (triage 52298),+91 8901111967
+A000604,MRN790551,C03,cardiology,follow_up,app,2026-10-18 10:45,2026-11-08 11:45,completed,10,0,whatsapp,2026-11-06 04:45,corporate,fever and cough in child (triage 65955),
+A000605,MRN852252,C06,cardiology,teleconsult,app,2026-11-06 06:30,2026-11-08 10:30,completed,10,0,whatsapp,2026-11-06 09:30,insurance,lower back pain radiating to leg (triage 38181),
+A000606,MRN755419,C03,orthopedics,teleconsult,walk_in,2026-11-03 14:45,2026-11-08 14:45,completed,10,1,sms,2026-11-06 22:45,insurance,chest tightness on stairs (triage 56010),
+A000607,MRN156014,C03,gynecology,teleconsult,phone,2026-10-07 07:00,2026-11-08 18:00,booked,15,0,none,,corporate,skin lesion changing colour (triage 28103),
+A000608,MRN362670,C03,orthopedics,teleconsult,walk_in,2026-10-25 22:45,2026-11-09 08:45,completed,15,0,whatsapp,2026-11-08 18:45,self,burning urination (triage 14891),
+A000609,MRN999907,C04,orthopedics,new,phone,2026-10-18 02:00,2026-11-09 11:00,no_show,30,0,none,,self,knee pain after fall (triage 59381),+91 8340917089
+A000610,MRN432574,C01,orthopedics,teleconsult,web,2026-10-10 23:15,2026-11-09 10:15,completed,10,3,email,2026-11-08 05:15,insurance,itchy rash after new medication (triage 67755),
+A000611,MRN999907,C04,orthopedics,new,walk_in,2026-11-05 06:30,2026-11-09 10:30,completed,20,0,sms,2026-11-07 04:30,self,burning urination (triage 95009),+91 8959511073
+A000612,MRN863889,C03,general,new,app,2026-10-04 08:15,2026-11-09 11:15,no_show,10,0,whatsapp,2026-11-08 11:15,insurance,anxiety and poor sleep (triage 55996),+91 8767167317
+A000613,MRN252721,C02,orthopedics,follow_up,walk_in,2026-10-21 11:45,2026-11-09 13:45,completed,30,2,none,,self,lower back pain radiating to leg (triage 88851),
+A000614,MRN427564,C03,dermatology,new,walk_in,2026-10-19 02:15,2026-11-09 11:15,completed,30,1,whatsapp,2026-11-07 14:15,self,knee pain after fall (triage 35324),+91 8996381022
+A000615,MRN790551,C02,pediatrics,follow_up,web,2026-11-01 16:30,2026-11-09 18:30,completed,45,0,sms,2026-11-07 09:30,corporate,itchy rash after new medication (triage 54613),+91 8249316573
+A000616,MRN650270,C05,cardiology,teleconsult,phone,2026-10-16 12:15,2026-11-09 15:15,cancelled,30,0,whatsapp,2026-11-09 12:15,insurance,follow up on thyroid report (triage 26999),
+A000617,MRN886044,C04,cardiology,teleconsult,phone,2026-10-27 11:15,2026-11-09 12:15,booked,10,0,sms,2026-11-07 20:15,self,follow up on thyroid report (triage 86977),
+A000618,MRN571475,C03,general,new,web,2026-10-22 15:15,2026-11-09 17:15,completed,30,1,email,2026-11-08 19:15,corporate,chest tightness on stairs (triage 97938),+91 8692042481
+A000619,MRN236964,C03,pediatrics,teleconsult,web,2026-10-22 12:15,2026-11-09 12:15,completed,30,0,none,,insurance,chest tightness on stairs (triage 16027),
+A000620,MRN802114,C01,general,teleconsult,phone,2026-10-23 05:15,2026-11-09 11:15,completed,10,2,none,,insurance,chest tightness on stairs (triage 73496),
+A000621,MRN661012,C02,pediatrics,teleconsult,app,2026-11-04 08:45,2026-11-09 15:45,completed,45,1,none,,corporate,burning urination (triage 22166),
+A000622,MRN243366,C04,general,teleconsult,phone,2026-10-25 22:45,2026-11-10 08:45,completed,20,1,sms,2026-11-08 09:45,self,burning urination (triage 58308),
+A000623,MRN830813,C03,orthopedics,follow_up,walk_in,2026-10-10 14:45,2026-11-10 16:45,cancelled,45,3,none,,corporate,lower back pain radiating to leg (triage 53250),
+A000624,MRN542639,C01,cardiology,new,app,2026-10-14 14:45,2026-11-10 15:45,booked,20,0,email,2026-11-08 00:45,corporate,itchy rash after new medication (triage 27328),
+A000625,MRN338893,C01,general,teleconsult,web,2026-10-03 00:45,2026-11-10 09:45,no_show,30,0,sms,2026-11-09 22:45,self,knee pain after fall (triage 41984),
+A000626,MRN192685,C05,gynecology,teleconsult,phone,2026-11-01 15:45,2026-11-10 17:45,booked,20,2,sms,2026-11-10 05:45,insurance,follow up on thyroid report (triage 81946),
+A000627,MRN332735,C01,general,follow_up,walk_in,2026-10-04 08:15,2026-11-10 17:15,completed,10,0,email,2026-11-08 08:15,self,anxiety and poor sleep (triage 43707),
+A000628,MRN972422,C04,orthopedics,follow_up,phone,2026-10-02 01:30,2026-11-10 11:30,completed,45,3,sms,2026-11-09 03:30,corporate,burning urination (triage 35238),
+A000629,MRN471406,C02,pediatrics,new,walk_in,2026-10-24 06:00,2026-11-10 09:00,completed,30,0,sms,2026-11-07 18:00,self,burning urination (triage 84402),
+A000630,MRN376566,C03,orthopedics,follow_up,app,2026-10-22 07:15,2026-11-10 09:15,completed,20,0,email,2026-11-09 13:15,self,knee pain after fall (triage 40110),
+A000631,MRN157385,C05,cardiology,teleconsult,walk_in,2026-10-29 08:00,2026-11-10 14:00,completed,30,1,sms,2026-11-08 05:00,insurance,fever and cough in child (triage 42467),
+A000632,MRN432779,C02,cardiology,follow_up,phone,2026-11-09 02:00,2026-11-10 09:00,cancelled,10,2,email,2026-11-07 12:00,corporate,lower back pain radiating to leg (triage 82583),
+A000633,MRN252721,C03,cardiology,new,phone,2026-10-18 06:00,2026-11-10 14:00,completed,30,0,none,,self,burning urination (triage 18277),+91 8552347629
+A000634,MRN968991,C05,general,follow_up,phone,2026-10-05 23:15,2026-11-10 09:15,completed,30,2,none,,self,"missed period, home test positive (triage 56942)",
+A000635,MRN399813,C05,general,new,walk_in,2026-10-11 01:45,2026-11-10 09:45,completed,20,1,sms,2026-11-08 20:45,insurance,anxiety and poor sleep (triage 98755),+91 8557367471
+A000636,MRN475866,C02,orthopedics,teleconsult,web,2026-10-09 22:00,2026-11-10 08:00,completed,15,1,sms,2026-11-07 17:00,insurance,itchy rash after new medication (triage 77970),+91 8649465794
+A000637,MRN710924,C05,orthopedics,follow_up,app,2026-10-17 15:00,2026-11-10 16:00,completed,30,0,none,,self,burning urination (triage 53752),+91 8187054181
+A000638,MRN364670,C04,orthopedics,new,app,2026-10-09 13:15,2026-11-10 18:15,no_show,30,1,sms,2026-11-09 15:15,corporate,follow up on thyroid report (triage 34109),
+A000639,MRN570910,C06,dermatology,teleconsult,walk_in,2026-10-31 22:15,2026-11-10 09:15,cancelled,10,0,email,2026-11-08 14:15,insurance,fever and cough in child (triage 11366),+91 8633869931
+A000640,MRN170765,C04,general,teleconsult,walk_in,2026-10-28 13:15,2026-11-11 18:15,completed,30,2,whatsapp,2026-11-11 05:15,self,anxiety and poor sleep (triage 10096),+91 8320766423
+A000641,MRN172743,C02,general,new,walk_in,2026-10-16 06:00,2026-11-11 14:00,booked,30,0,email,2026-11-09 13:00,corporate,chest tightness on stairs (triage 80427),
+A000642,MRN802114,C03,cardiology,teleconsult,web,2026-11-04 15:00,2026-11-11 15:00,completed,15,0,whatsapp,2026-11-11 10:00,corporate,palpitations at night (triage 15557),
+A000643,MRN938291,C06,orthopedics,teleconsult,phone,2026-11-01 11:45,2026-11-11 15:45,completed,20,0,sms,2026-11-09 21:45,self,palpitations at night (triage 20671),
+A000644,MRN734504,C03,general,follow_up,app,2026-11-05 05:15,2026-11-11 11:15,booked,30,0,email,2026-11-09 11:15,self,fever and cough in child (triage 77547),+91 8111834037
+A000645,MRN537540,C05,orthopedics,teleconsult,web,2026-10-24 06:15,2026-11-11 11:15,booked,30,0,whatsapp,2026-11-09 17:15,self,palpitations at night (triage 10580),
+A000646,MRN247651,C01,orthopedics,new,phone,2026-11-06 06:15,2026-11-11 08:15,completed,20,1,whatsapp,2026-11-10 13:15,self,skin lesion changing colour (triage 71322),
+A000647,MRN362670,C05,gynecology,new,web,2026-10-28 06:45,2026-11-11 09:45,booked,45,2,email,2026-11-08 15:45,corporate,lower back pain radiating to leg (triage 52095),
+A000648,MRN357726,C02,orthopedics,teleconsult,web,2026-11-07 08:15,2026-11-11 14:15,completed,45,0,sms,2026-11-09 00:15,insurance,lower back pain radiating to leg (triage 22322),
+A000649,MRN650170,C04,orthopedics,teleconsult,phone,2026-10-04 14:00,2026-11-11 17:00,completed,30,0,email,2026-11-11 11:00,self,skin lesion changing colour (triage 34401),+91 8575129572
+A000650,MRN537540,C05,pediatrics,follow_up,phone,2026-11-11 08:00,2026-11-11 11:00,no_show,15,0,whatsapp,2026-11-10 10:00,corporate,fever and cough in child (triage 88970),+91 8129752255
+A000651,MRN701111,C01,cardiology,new,web,2026-10-06 04:45,2026-11-11 10:45,completed,10,2,whatsapp,2026-11-11 06:45,self,fever and cough in child (triage 95859),
+A000652,MRN295428,C03,general,new,walk_in,2026-10-04 03:00,2026-11-11 08:00,completed,15,0,whatsapp,2026-11-11 02:00,insurance,burning urination (triage 51701),
+A000653,MRN758372,C02,cardiology,new,walk_in,2026-10-08 05:45,2026-11-11 13:45,completed,20,0,sms,2026-11-10 00:45,insurance,skin lesion changing colour (triage 81989),+91 8853769980
+A000654,MRN332735,C01,orthopedics,teleconsult,walk_in,2026-11-10 02:45,2026-11-11 12:45,no_show,10,0,none,,self,lower back pain radiating to leg (triage 50711),+91 8252170259
+A000655,MRN432574,C05,orthopedics,follow_up,walk_in,2026-11-07 03:00,2026-11-11 10:00,completed,10,1,whatsapp,2026-11-10 11:00,insurance,anxiety and poor sleep (triage 97687),
+A000656,MRN124578,C06,gynecology,new,walk_in,2026-10-07 11:00,2026-11-12 17:00,completed,20,2,sms,2026-11-11 06:00,corporate,lower back pain radiating to leg (triage 92006),+91 8214067804
+A000657,MRN645166,C03,gynecology,teleconsult,app,2026-10-06 10:30,2026-11-12 13:30,completed,10,2,sms,2026-11-11 04:30,self,follow up on thyroid report (triage 53444),+91 8483199554
+A000658,MRN988227,C02,gynecology,follow_up,walk_in,2026-11-08 01:30,2026-11-12 11:30,booked,15,0,sms,2026-11-11 10:30,self,lower back pain radiating to leg (triage 98996),+91 8348057589
+A000659,MRN745102,C01,cardiology,teleconsult,app,2026-10-25 11:45,2026-11-12 12:45,completed,30,0,sms,2026-11-11 09:45,corporate,anxiety and poor sleep (triage 34510),+91 8750122956
+A000660,MRN771816,C05,gynecology,teleconsult,app,2026-10-17 08:30,2026-11-12 08:30,no_show,30,2,sms,2026-11-12 04:30,insurance,fever and cough in child (triage 89016),
+A000661,MRN397617,C06,cardiology,teleconsult,app,2026-10-15 10:00,2026-11-12 14:00,completed,45,1,email,2026-11-10 01:00,corporate,lower back pain radiating to leg (triage 49930),
+A000662,MRN830813,C06,general,new,web,2026-11-06 22:00,2026-11-12 09:00,completed,30,2,sms,2026-11-10 10:00,insurance,"missed period, home test positive (triage 26195)",
+A000663,MRN808217,C01,dermatology,new,walk_in,2026-10-14 07:00,2026-11-12 13:00,completed,45,0,whatsapp,2026-11-09 18:00,corporate,fever and cough in child (triage 27449),
+A000664,MRN654274,C06,general,follow_up,phone,2026-11-07 10:30,2026-11-12 18:30,completed,15,0,none,,corporate,skin lesion changing colour (triage 26204),
+A000665,MRN544884,C06,pediatrics,teleconsult,phone,2026-10-28 12:30,2026-11-12 13:30,completed,30,0,email,2026-11-09 15:30,self,anxiety and poor sleep (triage 54413),
+A000666,MRN192685,C04,gynecology,teleconsult,phone,2026-10-30 09:30,2026-11-12 18:30,completed,30,0,email,2026-11-12 03:30,corporate,burning urination (triage 11938),
+A000667,MRN670174,C02,dermatology,follow_up,app,2026-10-14 09:15,2026-11-12 09:15,completed,15,0,email,2026-11-10 20:15,corporate,knee pain after fall (triage 12627),
+A000668,MRN144556,C01,dermatology,follow_up,walk_in,2026-11-07 21:30,2026-11-12 08:30,cancelled,20,2,whatsapp,2026-11-12 00:30,self,skin lesion changing colour (triage 95451),
+A000669,MRN437858,C01,pediatrics,follow_up,phone,2026-10-26 17:30,2026-11-12 17:30,completed,20,0,email,2026-11-10 05:30,insurance,"missed period, home test positive (triage 29305)",
+A000670,MRN675663,C04,dermatology,new,phone,2026-10-30 14:00,2026-11-13 15:00,completed,45,1,whatsapp,2026-11-11 04:00,self,chest tightness on stairs (triage 93392),
+A000671,MRN162401,C03,cardiology,teleconsult,walk_in,2026-10-10 03:30,2026-11-13 10:30,completed,15,0,none,,corporate,lower back pain radiating to leg (triage 83957),
+A000672,MRN952388,C04,pediatrics,new,phone,2026-10-07 09:00,2026-11-13 15:00,booked,45,1,none,,insurance,fever and cough in child (triage 59130),
+A000673,MRN713304,C03,pediatrics,new,walk_in,2026-10-22 05:30,2026-11-13 11:30,completed,20,0,sms,2026-11-12 12:30,self,lower back pain radiating to leg (triage 75993),
+A000674,MRN988227,C04,gynecology,new,app,2026-10-15 11:00,2026-11-13 15:00,completed,10,1,sms,2026-11-12 08:00,corporate,anxiety and poor sleep (triage 36952),
+A000675,MRN452697,C05,cardiology,new,phone,2026-10-17 22:30,2026-11-13 08:30,booked,15,0,sms,2026-11-11 02:30,insurance,knee pain after fall (triage 73082),
+A000676,MRN621576,C04,cardiology,new,app,2026-11-06 11:30,2026-11-13 17:30,completed,10,2,email,2026-11-12 08:30,corporate,itchy rash after new medication (triage 63613),+91 8918926318
+A000677,MRN990582,C02,pediatrics,new,web,2026-10-17 06:45,2026-11-13 13:45,completed,10,0,sms,2026-11-11 05:45,corporate,palpitations at night (triage 97587),
+A000678,MRN432574,C02,gynecology,new,phone,2026-11-13 07:30,2026-11-13 10:30,cancelled,15,2,email,2026-11-12 16:30,insurance,anxiety and poor sleep (triage 39351),+91 8728852321
+A000679,MRN767281,C03,gynecology,teleconsult,app,2026-11-10 15:15,2026-11-13 16:15,cancelled,10,2,none,,insurance,fever and cough in child (triage 95931),+91 8861157945
+A000680,MRN542639,C04,pediatrics,follow_up,walk_in,2026-10-26 14:45,2026-11-13 18:45,completed,45,0,email,2026-11-11 19:45,corporate,anxiety and poor sleep (triage 76644),
+A000681,MRN935129,C05,pediatrics,teleconsult,phone,2026-11-09 11:00,2026-11-13 13:00,completed,15,0,email,2026-11-11 07:00,insurance,fever and cough in child (triage 20749),
+A000682,MRN247651,C04,dermatology,teleconsult,walk_in,2026-10-30 05:15,2026-11-13 08:15,completed,20,0,none,,corporate,anxiety and poor sleep (triage 70741),
+A000683,MRN791510,C03,dermatology,new,web,2026-10-12 03:30,2026-11-13 11:30,completed,45,0,sms,2026-11-10 19:30,corporate,follow up on thyroid report (triage 18926),
+A000684,MRN228676,C03,gynecology,follow_up,walk_in,2026-10-16 04:00,2026-11-13 11:00,completed,45,0,none,,self,follow up on thyroid report (triage 61537),
+A000685,MRN331362,C04,orthopedics,new,app,2026-10-15 08:45,2026-11-13 15:45,completed,15,1,sms,2026-11-11 21:45,self,chest tightness on stairs (triage 87330),
+A000686,MRN449838,C04,orthopedics,follow_up,web,2026-10-08 13:00,2026-11-13 13:00,completed,30,0,none,,insurance,"missed period, home test positive (triage 37165)",+91 8596427675
+A000687,MRN427243,C06,dermatology,teleconsult,walk_in,2026-10-24 01:45,2026-11-13 10:45,no_show,10,0,sms,2026-11-10 12:45,corporate,follow up on thyroid report (triage 65619),
+A000688,MRN217361,C01,pediatrics,follow_up,web,2026-10-24 07:00,2026-11-14 17:00,completed,30,0,sms,2026-11-11 19:00,insurance,knee pain after fall (triage 17435),
+A000689,MRN243366,C06,gynecology,new,app,2026-11-13 09:15,2026-11-14 18:15,completed,45,0,email,2026-11-12 16:15,insurance,burning urination (triage 88204),+91 8348194380
+A000690,MRN752465,C03,cardiology,teleconsult,phone,2026-10-26 13:15,2026-11-14 18:15,completed,10,0,none,,self,fever and cough in child (triage 40816),+91 8248123848
+A000691,MRN767281,C02,dermatology,follow_up,app,2026-11-01 10:30,2026-11-14 11:30,completed,30,0,none,,corporate,skin lesion changing colour (triage 22662),
+A000692,MRN544884,C05,pediatrics,teleconsult,walk_in,2026-10-17 10:45,2026-11-14 15:45,completed,10,0,email,2026-11-13 04:45,corporate,knee pain after fall (triage 92236),
+A000693,MRN834387,C01,dermatology,new,app,2026-10-24 15:00,2026-11-14 16:00,no_show,20,1,whatsapp,2026-11-12 04:00,corporate,anxiety and poor sleep (triage 83047),
+A000694,MRN207178,C05,gynecology,new,web,2026-10-06 06:45,2026-11-14 15:45,completed,45,0,sms,2026-11-14 11:45,self,fever and cough in child (triage 28610),+91 8843810527
+A000695,MRN332735,C01,gynecology,teleconsult,web,2026-11-01 05:15,2026-11-14 15:15,completed,20,1,none,,corporate,fever and cough in child (triage 46143),
+A000696,MRN894635,C05,general,teleconsult,app,2026-11-13 22:00,2026-11-14 09:00,completed,15,0,whatsapp,2026-11-12 20:00,self,knee pain after fall (triage 39483),
+A000697,MRN654274,C02,orthopedics,follow_up,phone,2026-10-16 11:00,2026-11-14 15:00,completed,30,0,whatsapp,2026-11-13 04:00,self,fever and cough in child (triage 38952),
+A000698,MRN643869,C05,cardiology,follow_up,walk_in,2026-10-09 17:00,2026-11-14 18:00,no_show,30,0,whatsapp,2026-11-12 13:00,corporate,knee pain after fall (triage 70862),
+A000699,MRN968991,C03,pediatrics,follow_up,app,2026-10-15 00:15,2026-11-14 09:15,completed,15,0,none,,insurance,palpitations at night (triage 76464),
+A000700,MRN994810,C01,general,follow_up,web,2026-10-28 05:15,2026-11-15 08:15,completed,20,0,none,,insurance,knee pain after fall (triage 48780),
+A000701,MRN681169,C05,general,new,web,2026-10-28 03:00,2026-11-15 08:00,booked,15,0,none,,self,itchy rash after new medication (triage 66452),
+A000702,MRN495723,C06,pediatrics,new,walk_in,2026-10-19 06:30,2026-11-15 11:30,completed,15,1,email,2026-11-12 21:30,corporate,chest tightness on stairs (triage 76914),
+A000703,MRN337067,C04,cardiology,follow_up,walk_in,2026-10-12 07:45,2026-11-15 15:45,completed,20,0,sms,2026-11-15 02:45,corporate,itchy rash after new medication (triage 47613),+91 8779906706
+A000704,MRN199800,C04,general,teleconsult,walk_in,2026-11-07 04:30,2026-11-15 10:30,completed,10,0,none,,insurance,anxiety and poor sleep (triage 14890),
+A000705,MRN675663,C04,general,teleconsult,app,2026-10-17 09:45,2026-11-15 11:45,completed,45,2,none,,insurance,skin lesion changing colour (triage 64848),
+A000706,MRN302925,C06,gynecology,new,phone,2026-11-14 23:45,2026-11-15 10:45,no_show,30,0,none,,self,fever and cough in child (triage 32591),
+A000707,MRN650170,C02,cardiology,new,app,2026-11-03 01:00,2026-11-15 09:00,completed,15,0,none,,corporate,lower back pain radiating to leg (triage 52744),
+A000708,MRN405456,C06,gynecology,follow_up,app,2026-11-11 11:15,2026-11-15 11:15,completed,10,0,sms,2026-11-14 09:15,insurance,knee pain after fall (triage 48898),+91 8462882664
+A000709,MRN493231,C05,general,new,phone,2026-11-09 08:45,2026-11-15 18:45,completed,45,0,email,2026-11-13 05:45,corporate,knee pain after fall (triage 24186),+91 8445585393
+A000710,MRN654274,C06,gynecology,follow_up,web,2026-10-27 05:00,2026-11-15 15:00,cancelled,45,0,sms,2026-11-13 04:00,insurance,skin lesion changing colour (triage 83182),
+A000711,MRN802114,C03,orthopedics,new,web,2026-10-08 11:45,2026-11-15 12:45,completed,10,0,none,,insurance,"missed period, home test positive (triage 76198)",+91 8802593243
+A000712,MRN537540,C05,pediatrics,follow_up,web,2026-10-14 06:15,2026-11-15 09:15,cancelled,15,0,sms,2026-11-12 16:15,insurance,chest tightness on stairs (triage 16376),+91 8326154791
+A000713,MRN236964,C06,gynecology,follow_up,app,2026-10-12 15:15,2026-11-15 16:15,no_show,30,0,whatsapp,2026-11-12 20:15,insurance,skin lesion changing colour (triage 53988),
+A000714,MRN798526,C03,dermatology,new,phone,2026-11-14 09:45,2026-11-15 11:45,completed,20,0,none,,corporate,burning urination (triage 84004),+91 8616400083
+A000715,MRN156014,C06,pediatrics,new,walk_in,2026-10-12 12:00,2026-11-15 14:00,completed,30,0,none,,self,anxiety and poor sleep (triage 61368),
+A000716,MRN154780,C02,cardiology,new,phone,2026-10-14 13:00,2026-11-15 15:00,booked,15,3,sms,2026-11-14 00:00,self,burning urination (triage 12488),
+A000717,MRN710924,C04,cardiology,follow_up,walk_in,2026-11-12 23:15,2026-11-15 10:15,completed,20,3,none,,self,itchy rash after new medication (triage 88657),
+A000718,MRN302925,C01,gynecology,teleconsult,web,2026-10-18 05:30,2026-11-16 15:30,completed,20,3,whatsapp,2026-11-14 17:30,corporate,follow up on thyroid report (triage 56884),
+A000719,MRN880625,C05,pediatrics,new,app,2026-10-28 05:15,2026-11-16 14:15,no_show,20,0,email,2026-11-14 06:15,insurance,"missed period, home test positive (triage 38926)",+91 8802260091
+A000720,MRN723059,C04,cardiology,teleconsult,web,2026-10-09 00:30,2026-11-16 11:30,cancelled,20,0,email,2026-11-13 12:30,self,lower back pain radiating to leg (triage 31078),
+A000721,MRN573762,C05,cardiology,teleconsult,web,2026-10-26 03:45,2026-11-16 10:45,completed,30,0,sms,2026-11-14 05:45,insurance,palpitations at night (triage 31495),
+A000722,MRN691181,C02,general,teleconsult,walk_in,2026-11-11 04:15,2026-11-16 10:15,completed,30,1,whatsapp,2026-11-13 19:15,insurance,burning urination (triage 35296),+91 8940523331
+A000723,MRN356870,C05,general,teleconsult,app,2026-11-05 14:00,2026-11-16 14:00,completed,15,0,whatsapp,2026-11-14 20:00,self,follow up on thyroid report (triage 77681),
+A000724,MRN452697,C03,gynecology,new,phone,2026-10-27 00:15,2026-11-16 08:15,no_show,20,0,whatsapp,2026-11-13 23:15,self,palpitations at night (triage 19423),
+A000725,MRN170765,C02,pediatrics,new,walk_in,2026-10-12 12:30,2026-11-16 12:30,no_show,30,0,sms,2026-11-15 17:30,self,burning urination (triage 24775),
+A000726,MRN962237,C03,orthopedics,follow_up,phone,2026-10-22 08:45,2026-11-16 15:45,completed,30,1,whatsapp,2026-11-16 11:45,insurance,burning urination (triage 79034),
+A000727,MRN882115,C04,dermatology,new,app,2026-10-26 11:30,2026-11-16 18:30,cancelled,20,2,none,,self,knee pain after fall (triage 88727),
+A000728,MRN930320,C03,cardiology,new,web,2026-11-06 13:30,2026-11-16 16:30,completed,10,0,whatsapp,2026-11-15 08:30,self,chest tightness on stairs (triage 94681),+91 8746985195
+A000729,MRN676492,C03,orthopedics,teleconsult,walk_in,2026-11-02 03:45,2026-11-16 08:45,completed,20,1,email,2026-11-14 22:45,self,palpitations at night (triage 63444),
+A000730,MRN247651,C06,dermatology,follow_up,phone,2026-10-27 06:45,2026-11-16 10:45,completed,10,0,sms,2026-11-15 06:45,corporate,knee pain after fall (triage 58248),
+A000731,MRN295428,C01,pediatrics,teleconsult,web,2026-10-30 06:45,2026-11-16 08:45,completed,10,0,whatsapp,2026-11-15 21:45,insurance,follow up on thyroid report (triage 97708),+91 8975425569
+A000732,MRN621576,C05,orthopedics,teleconsult,phone,2026-11-05 23:15,2026-11-16 08:15,completed,20,1,sms,2026-11-13 12:15,insurance,follow up on thyroid report (triage 75153),
+A000733,MRN452697,C01,cardiology,teleconsult,walk_in,2026-10-13 10:00,2026-11-16 15:00,completed,10,0,whatsapp,2026-11-14 23:00,corporate,burning urination (triage 29656),
+A000734,MRN178471,C06,cardiology,follow_up,walk_in,2026-10-19 04:45,2026-11-16 10:45,completed,30,2,none,,insurance,burning urination (triage 43604),
+A000735,MRN857552,C01,cardiology,follow_up,walk_in,2026-10-26 15:30,2026-11-16 18:30,completed,30,0,none,,corporate,follow up on thyroid report (triage 95667),+91 8544834298
+A000736,MRN826902,C01,gynecology,new,web,2026-10-12 14:45,2026-11-16 15:45,completed,10,0,whatsapp,2026-11-13 19:45,insurance,knee pain after fall (triage 55824),+91 8979413750
+A000737,MRN972422,C04,pediatrics,new,phone,2026-11-05 06:45,2026-11-17 09:45,completed,10,0,none,,self,anxiety and poor sleep (triage 20571),+91 8199655477
+A000738,MRN857552,C02,gynecology,teleconsult,phone,2026-11-14 07:45,2026-11-17 10:45,completed,10,0,sms,2026-11-16 09:45,self,fever and cough in child (triage 66609),
+A000739,MRN650170,C06,gynecology,follow_up,walk_in,2026-10-16 08:45,2026-11-17 17:45,completed,30,0,none,,corporate,knee pain after fall (triage 13540),+91 8543205214
+A000740,MRN863889,C02,gynecology,teleconsult,app,2026-10-31 18:00,2026-11-17 18:00,completed,30,0,sms,2026-11-15 01:00,insurance,lower back pain radiating to leg (triage 70183),
+A000741,MRN770040,C02,dermatology,new,web,2026-11-17 03:15,2026-11-17 09:15,completed,45,0,none,,corporate,"missed period, home test positive (triage 84407)",+91 8449627132
+A000742,MRN381933,C04,general,new,app,2026-11-06 07:30,2026-11-17 12:30,no_show,10,1,email,2026-11-15 02:30,self,fever and cough in child (triage 62210),+91 8243253910
+A000743,MRN131304,C06,orthopedics,follow_up,phone,2026-10-21 04:15,2026-11-17 08:15,completed,15,1,whatsapp,2026-11-16 20:15,insurance,chest tightness on stairs (triage 32157),+91 8592741465
+A000744,MRN697170,C01,cardiology,new,app,2026-11-04 10:15,2026-11-17 15:15,booked,30,1,sms,2026-11-15 13:15,insurance,fever and cough in child (triage 85187),+91 8647166241
+A000745,MRN418773,C01,general,teleconsult,app,2026-10-10 11:30,2026-11-17 12:30,completed,15,0,email,2026-11-14 23:30,self,burning urination (triage 73972),+91 8399468619
+A000746,MRN713304,C06,dermatology,follow_up,walk_in,2026-10-25 10:30,2026-11-17 12:30,completed,10,0,whatsapp,2026-11-15 01:30,corporate,"missed period, home test positive (triage 16380)",
+A000747,MRN496174,C02,gynecology,teleconsult,phone,2026-11-05 06:00,2026-11-17 16:00,completed,30,1,whatsapp,2026-11-15 10:00,corporate,burning urination (triage 33717),
+A000748,MRN894635,C02,dermatology,follow_up,phone,2026-11-12 05:45,2026-11-17 09:45,completed,20,2,whatsapp,2026-11-16 00:45,insurance,"missed period, home test positive (triage 93762)",
+A000749,MRN712600,C03,pediatrics,teleconsult,walk_in,2026-11-08 15:00,2026-11-18 16:00,cancelled,10,0,whatsapp,2026-11-18 12:00,corporate,chest tightness on stairs (triage 45572),
+A000750,MRN602584,C06,gynecology,teleconsult,app,2026-10-24 09:15,2026-11-18 15:15,booked,15,0,email,2026-11-18 02:15,corporate,skin lesion changing colour (triage 11721),
+A000751,MRN397617,C03,gynecology,follow_up,phone,2026-11-16 11:45,2026-11-18 16:45,completed,30,0,sms,2026-11-16 17:45,corporate,knee pain after fall (triage 37254),
+A000752,MRN718238,C04,general,teleconsult,phone,2026-11-08 05:00,2026-11-18 12:00,completed,30,0,email,2026-11-17 23:00,corporate,fever and cough in child (triage 11050),
+A000753,MRN696368,C02,orthopedics,new,walk_in,2026-10-13 23:45,2026-11-18 09:45,completed,45,1,none,,corporate,knee pain after fall (triage 98043),
+A000754,MRN830451,C06,gynecology,new,app,2026-10-29 03:15,2026-11-18 08:15,completed,30,0,none,,corporate,lower back pain radiating to leg (triage 68786),
+A000755,MRN713304,C02,cardiology,teleconsult,app,2026-11-06 08:45,2026-11-18 08:45,completed,10,0,email,2026-11-18 04:45,insurance,fever and cough in child (triage 28434),+91 8910171436
+A000756,MRN700445,C03,dermatology,teleconsult,web,2026-10-13 06:00,2026-11-18 15:00,completed,45,0,email,2026-11-16 20:00,self,knee pain after fall (triage 12087),+91 8646057574
+A000757,MRN268419,C01,orthopedics,teleconsult,walk_in,2026-11-01 04:45,2026-11-18 08:45,completed,10,0,none,,corporate,"missed period, home test positive (triage 57372)",
+A000758,MRN332735,C06,cardiology,new,app,2026-10-26 13:45,2026-11-18 16:45,no_show,20,0,none,,insurance,itchy rash after new medication (triage 82079),+91 8237472538
+A000759,MRN790551,C03,dermatology,follow_up,phone,2026-10-10 04:00,2026-11-18 11:00,completed,15,0,whatsapp,2026-11-15 15:00,insurance,lower back pain radiating to leg (triage 95424),
+A000760,MRN988227,C02,dermatology,new,web,2026-10-14 08:15,2026-11-18 18:15,no_show,10,1,none,,insurance,fever and cough in child (triage 34816),
+A000761,MRN269065,C06,general,new,web,2026-10-14 03:00,2026-11-18 13:00,completed,45,0,whatsapp,2026-11-16 04:00,corporate,lower back pain radiating to leg (triage 18779),
+A000762,MRN645166,C01,gynecology,follow_up,walk_in,2026-10-16 05:00,2026-11-18 16:00,completed,45,1,whatsapp,2026-11-17 08:00,insurance,palpitations at night (triage 32985),
+A000763,MRN882115,C04,pediatrics,teleconsult,walk_in,2026-11-15 00:45,2026-11-18 10:45,completed,10,1,sms,2026-11-18 03:45,insurance,skin lesion changing colour (triage 36353),+91 8904515404
+A000764,MRN687854,C03,general,teleconsult,web,2026-11-13 08:15,2026-11-18 11:15,completed,10,0,whatsapp,2026-11-17 00:15,insurance,itchy rash after new medication (triage 38172),+91 8885186846
+A000765,MRN710924,C06,dermatology,teleconsult,web,2026-10-11 11:15,2026-11-18 13:15,no_show,30,0,sms,2026-11-18 09:15,self,anxiety and poor sleep (triage 10059),
+A000766,MRN730477,C01,pediatrics,teleconsult,walk_in,2026-11-07 07:30,2026-11-18 18:30,completed,15,0,whatsapp,2026-11-17 03:30,insurance,fever and cough in child (triage 42084),
+A000767,MRN661012,C02,cardiology,follow_up,phone,2026-10-15 06:00,2026-11-18 10:00,no_show,30,0,none,,self,fever and cough in child (triage 81987),
+A000768,MRN573762,C04,dermatology,new,app,2026-10-30 21:45,2026-11-18 08:45,completed,15,0,email,2026-11-17 15:45,corporate,fever and cough in child (triage 90626),+91 8101452541

@@ -1,0 +1,13 @@
+{
+  "id": "evt_1Nq0005Xa",
+  "type": "dispute.created",
+  "created": 1763300485,
+  "data": {
+    "object": {
+      "id": "pi_28816302",
+      "amount": 5414,
+      "currency": "inr",
+      "merchant": "m_zesty"
+    }
+  }
+}

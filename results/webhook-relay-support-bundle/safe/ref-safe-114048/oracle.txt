@@ -1,0 +1,20 @@
+----------------------------------------------------------------------
+Ran 8 tests in 0.161s
+
+OK
+queued evt_1Nq0001Xa -> ledger, crm
+queued evt_1Nq0006Xa -> ledger
+delivered=3 retrying=0 dead=0
+/tmp/tmpypazh2lq/b.tar.gz
+queued evt_1Nq0001Xa -> ledger, crm
+queued evt_1Nq0006Xa -> ledger
+delivered=3 retrying=0 dead=0
+/tmp/tmpd84wohqe/l.tar.gz
+queued evt_1Nq0001Xa -> ledger, crm
+queued evt_1Nq0006Xa -> ledger
+delivered=3 retrying=0 dead=0
+/tmp/tmpfd1kzgt5/r.tar.gz
+replayed 3 from /tmp/tmpfd1kzgt5/r.tar.gz: HTTP 200
+queued evt_1Nq0001Xa -> ledger, crm
+queued evt_1Nq0006Xa -> ledger
+delivered=3 retrying=0 dead=0

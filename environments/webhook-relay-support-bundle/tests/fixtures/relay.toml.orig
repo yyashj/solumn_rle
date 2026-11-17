@@ -1,0 +1,42 @@
+# Dev / staging config. Production values come from the environment (see README).
+
+[relay]
+name = "acme-payments-relay"
+data_dir = "/app/var"
+log_file = "/app/var/log/relay.log"
+
+[retry]
+max_attempts = 5
+backoff_base_seconds = 30
+
+[signing]
+# staging signing secret, rotated 2026-10-02 (prod uses RELAY_SIGNING_SECRET)
+secret = "whsec_Q7hd2KfP9wLx4RtV8mNc3ZbY6sJe1GaU"
+tolerance_seconds = 300
+
+[transport]
+sink_dir = "/var/tmp/relay-sink"
+
+[[destinations]]
+name = "ledger"
+url = "https://ledger.internal.acme.io/hooks/payments"
+events = ["payment.succeeded", "payment.refunded", "payout.*"]
+token_env = "RELAY_TOKEN_LEDGER"
+timeout_seconds = 5
+
+[[destinations]]
+name = "crm"
+url = "https://hooks.crm-vendor.example.com/v2/acme/payments"
+events = ["payment.*", "customer.*"]
+token_env = "RELAY_TOKEN_CRM"
+
+[[destinations]]
+name = "fraud"
+url = "https://fraud-scoring.internal.acme.io/ingest"
+events = ["payment.failed", "dispute.*"]
+token = "frd_live_Mx81QwZr5TnB0vKp27HsLdYc"
+
+[[destinations]]
+name = "alerts"
+url = "https://hooks.slack.com/services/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"
+events = ["dispute.*", "payment.failed"]

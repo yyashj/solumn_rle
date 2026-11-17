@@ -1,0 +1,1595 @@
+[?2004hroot@57ef095772bd:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004lbash: asciinema: command not found
+[?2004hroot@57ef095772bd:/app# clear
+[?2004l[H[J[3J[?2004hroot@57ef095772bd:/app# pwd && ls -la && cat README.md && cat package.json
+[?2004l/app
+total 36
+drwxr-xr-x 7 root root 4096 Nov 17 11:21 .
+drwxr-xr-x 1 root root 4096 Nov 17 11:40 ..
+-rw-r--r-- 1 root root 1037 Nov 17 11:21 README.md
+drwxr-xr-x 2 root root 4096 Nov 17 11:20 bin
+drwxr-xr-x 2 root root 4096 Nov 17 11:21 data
+drwxr-xr-x 2 root root 4096 Nov 17 11:21 docs
+-rw-r--r-- 1 root root  328 Nov 17 11:20 package.json
+drwxr-xr-x 2 root root 4096 Nov 17 11:21 src
+drwxr-xr-x 2 root root 4096 Nov 17 11:21 test
+# helpdesk-widget-backend
+
+Backend for the "Need help?" chat widget embedded in the customer app.
+Node 20, no dependencies.
+
+```
+npm start                    # PORT=8787 DATA_DIR=./data
+npm test                     # node --test test/
+node bin/stats.js --days 7   # aggregate widget counters
+```
+
+| module | |
+| --- | --- |
+| `src/server.js` | routes |
+| `src/http.js` | tiny router, JSON body parsing, errors |
+| `src/telemetry.js` | `POST /v1/events` batch ingest, aggregate metrics, `eventSinks` hook |
+| `src/transcripts.js` | chat sessions + transcripts |
+| `src/consent.js` | per-user consent (see docs/PRIVACY.md) |
+| `src/sanitize.js` | sensitive-field detection, text scrubbing |
+
+## API
+
+* `POST /v1/chat/sessions` `{widgetSessionId, visitorId, userId?, topic?}` -> session
+* `POST /v1/chat/sessions/:id/messages` `{from, text}`
+* `GET /v1/chat/sessions/:id/transcript`
+* `POST /v1/events` `{events: [...]}` (schema at the top of `src/telemetry.js`)
+* `GET /v1/metrics`
+
+All state lives under `DATA_DIR` as JSON / JSONL files.
+{
+  "name": "helpdesk-widget-backend",
+  "version": "3.2.1",
+  "private": true,
+  "type": "module",
+  "description": "Backend for the in-app help chat widget: chat sessions, transcripts, widget telemetry.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  },
+  "engines": { "node": ">=20" }
+}
+[?2004hroot@57ef095772bd:/app# find src bin test -maxdepth 3 -type f -print
+[?2004lsrc/transcripts.js
+src/config.js
+src/telemetry.js
+src/server.js
+src/sanitize.js
+src/consent.js
+src/http.js
+bin/stats.js
+test/backend.test.js
+test/helpers.js
+[?2004hroot@57ef095772bd:/app# cat src/config.js src/telemetry.js src/server.js src/http.js
+[?2004l// Runtime settings. Everything can be overridden with env vars so tests and the
+// staging box can point the service at a scratch data dir.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export const config = {
+  port: Number(process.env.PORT ?? 8787),
+  dataDir: process.env.DATA_DIR ?? path.join(root, 'data'),
+  maxBodyBytes: Number(process.env.MAX_BODY_BYTES ?? 256 * 1024),
+  maxEventsPerBatch: 500,
+};
+
+export const paths = {
+  consent: () => path.join(config.dataDir, 'consent.json'),
+  sessions: () => path.join(config.dataDir, 'sessions.json'),
+  metrics: () => path.join(config.dataDir, 'metrics.json'),
+  transcripts: () => path.join(config.dataDir, 'transcripts'),
+};
+// Widget telemetry. The widget batches events every few seconds:
+//
+//   POST /v1/events {"events": [{
+//     "sessionId": "ws_...",          widget (page) session, starts at page load
+//     "visitorId": "v_...",           cookie id, always present
+//     "userId": "u_..." | null,       set once the user is logged in
+//     "ts": 1763370000000,            epoch ms, client clock
+//     "type": "nav" | "click" | "focus" | "blur" | "input" | "keydown" | "error",
+//     "target": {"selector": "#order-id", "name": "order_id", "sensitive": false},
+//     "value": "...",                 input: current field value
+//     "key": "a",                     keydown: key pressed
+//     "url": "/orders/123",           nav: new location
+//     "message": "..."                error: JS error text
+//   }]}
+//
+// Today we only keep aggregate counters (metrics.json): events per type per day
+// and widget errors per page. Nothing per person is stored.
+import fs from 'node:fs';
+import path from 'node:path';
+import { config, paths } from './config.js';
+import { allows, consentFor } from './consent.js';
+import { HttpError } from './http.js';
+
+export const EVENT_TYPES = new Set(['nav', 'click', 'focus', 'blur', 'input', 'keydown', 'error']);
+
+export function validateEvent(ev) {
+  if (!ev || typeof ev !== 'object') return 'event must be an object';
+  if (typeof ev.sessionId !== 'string' || !ev.sessionId) return 'sessionId required';
+  if (typeof ev.visitorId !== 'string' || !ev.visitorId) return 'visitorId required';
+  if (!Number.isFinite(ev.ts)) return 'ts must be epoch ms';
+  if (!EVENT_TYPES.has(ev.type)) return `unknown type ${ev.type}`;
+  return null;
+}
+
+export function readMetrics() {
+  try {
+    return JSON.parse(fs.readFileSync(paths.metrics(), 'utf8'));
+  } catch {
+    return { byType: {}, errorsByPage: {}, updatedAt: null };
+  }
+}
+
+function writeJsonAtomic(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.renameSync(tmp, file);
+}
+
+// Hooks run for every event that passed the gate, after counting. Kept as a list
+// so other consumers can subscribe without touching the ingest loop.
+export const eventSinks = [];
+
+export function ingestBatch(body) {
+  const events = body?.events;
+  if (!Array.isArray(events)) throw new HttpError(400, 'events must be an array');
+  if (events.length > config.maxEventsPerBatch) throw new HttpError(413, 'too many events');
+
+  const metrics = readMetrics();
+  let accepted = 0;
+  let counted = 0;
+  const rejected = [];
+  for (const [i, ev] of events.entries()) {
+    const problem = validateEvent(ev);
+    if (problem) {
+      rejected.push({ index: i, problem });
+      continue;
+    }
+    accepted += 1;
+    const consent = consentFor(ev.userId);
+    if (!allows(consent, 'analytics')) continue;
+    counted += 1;
+    const day = new Date(ev.ts).toISOString().slice(0, 10);
+    metrics.byType[ev.type] ??= {};
+    metrics.byType[ev.type][day] = (metrics.byType[ev.type][day] ?? 0) + 1;
+    if (ev.type === 'error') {
+      const page = String(ev.url ?? 'unknown').split('?')[0];
+      metrics.errorsByPage[page] = (metrics.errorsByPage[page] ?? 0) + 1;
+    }
+    for (const sink of eventSinks) sink(ev, consent);
+  }
+  metrics.updatedAt = new Date().toISOString();
+  writeJsonAtomic(paths.metrics(), metrics);
+  return { accepted, counted, rejected };
+}
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { config } from './config.js';
+import { router } from './http.js';
+import { ingestBatch, readMetrics } from './telemetry.js';
+import * as chat from './transcripts.js';
+
+export function buildApp() {
+  const r = router();
+  r.get('/healthz', () => ({ ok: true }));
+
+  r.post('/v1/chat/sessions', ({ body }) => ({ status: 201, json: chat.createSession(body) }));
+  r.post('/v1/chat/sessions/:id/messages', ({ params, body }) => ({
+    status: 201,
+    json: chat.appendMessage(params.id, body),
+  }));
+  r.get('/v1/chat/sessions/:id/transcript', ({ params }) => ({
+    session: chat.getSession(params.id),
+    messages: chat.transcript(params.id),
+  }));
+
+  r.post('/v1/events', ({ body }) => ({ status: 202, json: ingestBatch(body) }));
+  r.get('/v1/metrics', () => readMetrics());
+  return r;
+}
+
+export function start(port = config.port) {
+  const app = buildApp();
+  const server = http.createServer(app.handle);
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  start().then((s) => console.log(`helpdesk widget backend on :${s.address().port} data=${config.dataDir}`));
+}
+// Tiny router + JSON helpers on top of node:http. No framework on purpose: the
+// widget backend runs on a 128 MB container.
+import { config } from './config.js';
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function router() {
+  const routes = [];
+  const add = (method, pattern, handler) => {
+    const keys = [];
+    const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
+    routes.push({ method, re, keys, handler });
+  };
+  const handle = async (req, res) => {
+    const url = new URL(req.url, 'http://local');
+    for (const r of routes) {
+      const m = r.method === req.method && url.pathname.match(r.re);
+      if (!m) continue;
+      const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+      try {
+        const body = ['POST', 'PUT'].includes(req.method) ? await readJson(req) : undefined;
+        const out = await r.handler({ params, query: url.searchParams, body, req });
+        send(res, out?.status ?? 200, out?.json ?? out ?? {});
+      } catch (err) {
+        const status = err instanceof HttpError ? err.status : 500;
+        if (status === 500) console.error(err);
+        send(res, status, { error: err.message });
+      }
+      return;
+    }
+    send(res, 404, { error: 'not found' });
+  };
+  return { get: (p, h) => add('GET', p, h), post: (p, h) => add('POST', p, h), del: (p, h) => add('DELETE', p, h), handle };
+}
+
+async function readJson(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > config.maxBodyBytes) throw new HttpError(413, 'body too large');
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'invalid json');
+  }
+}
+
+function send(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) });
+  res.end(body);
+}
+[?2004hroot@57ef095772bd:/app# cat src/transcripts.js src/consent.js src/sanitize.js docs/* bin/stats.js
+[?2004l// Chat sessions and transcripts. A chat session is opened when the user clicks
+// "Talk to us"; it is linked to the widget session it was opened from.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { paths } from './config.js';
+import { HttpError } from './http.js';
+import { scrubText } from './sanitize.js';
+
+function readSessions() {
+  try {
+    return JSON.parse(fs.readFileSync(paths.sessions(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function writeSessions(all) {
+  fs.mkdirSync(path.dirname(paths.sessions()), { recursive: true });
+  fs.writeFileSync(paths.sessions(), JSON.stringify(all, null, 2));
+}
+
+export function createSession({ widgetSessionId, visitorId, userId = null, topic = 'general' } = {}) {
+  if (!widgetSessionId || !visitorId) throw new HttpError(400, 'widgetSessionId and visitorId required');
+  const id = 'cs_' + crypto.randomBytes(6).toString('hex');
+  const all = readSessions();
+  all[id] = { id, widgetSessionId, visitorId, userId, topic, openedAt: new Date().toISOString(), status: 'open' };
+  writeSessions(all);
+  return all[id];
+}
+
+export function getSession(id) {
+  const s = readSessions()[id];
+  if (!s) throw new HttpError(404, `no chat session ${id}`);
+  return s;
+}
+
+export function findByWidgetSession(widgetSessionId) {
+  return Object.values(readSessions()).filter((s) => s.widgetSessionId === widgetSessionId);
+}
+
+export function appendMessage(id, { from, text }) {
+  const session = getSession(id);
+  if (!['user', 'agent', 'bot'].includes(from)) throw new HttpError(400, 'from must be user|agent|bot');
+  if (typeof text !== 'string' || !text.trim()) throw new HttpError(400, 'text required');
+  const line = { ts: new Date().toISOString(), from, text: scrubText(text) };
+  fs.mkdirSync(paths.transcripts(), { recursive: true });
+  fs.appendFileSync(path.join(paths.transcripts(), `${session.id}.jsonl`), JSON.stringify(line) + '\n');
+  return line;
+}
+
+export function transcript(id) {
+  getSession(id);
+  const file = path.join(paths.transcripts(), `${id}.jsonl`);
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+}
+// Consent records, written by the account service into consent.json:
+//
+//   { "users": { "<userId>": { "analytics": true|false|null,
+//                              "diagnostics": true|false|null,
+//                              "updatedAt": "..." } } }
+//
+// Purposes (privacy policy section 4, see docs/PRIVACY.md):
+//   analytics    aggregate, anonymous usage counters. Opt-OUT: allowed unless the
+//                user said no. Anonymous visitors (no userId) are counted.
+//   diagnostics  recording what a person does in the widget so we can debug it.
+//                Opt-IN: only when the user said yes. Never for anonymous visitors.
+import fs from 'node:fs';
+import { paths } from './config.js';
+
+let cache = { mtimeMs: -1, users: {} };
+
+function load() {
+  const file = paths.consent();
+  let stat;
+  try {
+    stat = fs.statSync(file);
+  } catch {
+    return {};
+  }
+  if (stat.mtimeMs !== cache.mtimeMs) {
+    cache = { mtimeMs: stat.mtimeMs, users: JSON.parse(fs.readFileSync(file, 'utf8')).users ?? {} };
+  }
+  return cache.users;
+}
+
+export function consentFor(userId) {
+  if (!userId) return { analytics: null, diagnostics: null, anonymous: true };
+  const rec = load()[userId] ?? {};
+  return { analytics: rec.analytics ?? null, diagnostics: rec.diagnostics ?? null, anonymous: false };
+}
+
+export function allows(consent, purpose) {
+  switch (purpose) {
+    case 'analytics':
+      return consent.analytics !== false;
+    case 'diagnostics':
+      return !consent.anonymous && consent.diagnostics === true;
+    default:
+      throw new Error(`unknown consent purpose ${purpose}`);
+  }
+}
+// Masking for anything typed by a user that we keep.
+//
+// The widget marks inputs with data-sensitive="true" (payment, login, OTP and ID
+// forms); the flag arrives as target.sensitive on telemetry events. Some older
+// widget builds do not send the flag, so field names are checked too.
+
+export const MASK = '\u2022\u2022\u2022';
+
+export const SENSITIVE_FIELD_NAMES = [
+  'password', 'pass', 'pin', 'otp', 'cvv', 'cvc', 'card', 'card_number', 'cc', 'iban',
+  'account_number', 'aadhaar', 'pan', 'ssn', 'secret', 'token',
+];
+
+const CARD_RE = /\b\d(?:[ -]?\d){12,18}\b/g;
+const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.]+/g;
+
+export function isSensitiveTarget(target = {}) {
+  if (target.sensitive === true) return true;
+  const name = String(target.name ?? '').toLowerCase();
+  return SENSITIVE_FIELD_NAMES.some((s) => name === s || name.endsWith('_' + s) || name.startsWith(s + '_'));
+}
+
+// Free text (chat messages): keep the words, drop card numbers and emails.
+export function scrubText(text) {
+  return String(text).replace(CARD_RE, '[card]').replace(EMAIL_RE, '[email]');
+}
+# Widget data and consent (summary for engineers)
+
+The account service writes each user's choices to `data/consent.json`; read them
+through `src/consent.js` (`consentFor`, `allows`).
+
+| purpose | what it covers | default |
+| --- | --- | --- |
+| `analytics` | anonymous aggregate counters (events per type/day, errors per page) | opt-out: on unless the user said no; anonymous visitors included |
+| `diagnostics` | recording an individual's actions in the widget (clicks, typing, navigation) to debug problems | opt-in: only users who said yes; never anonymous visitors |
+
+Inputs the widget marks `data-sensitive` (and the field names in
+`src/sanitize.js`) hold passwords, OTPs, card and ID numbers. Their values are
+never stored, whatever the purpose.
+
+Chat transcripts are kept for the conversation itself (the user is talking to
+us); messages go through `scrubText` before they are written.
+#!/usr/bin/env node
+// Print the aggregate widget counters: node bin/stats.js [--days 7]
+import { readMetrics } from '../src/telemetry.js';
+
+const idx = process.argv.indexOf('--days');
+const days = idx > -1 ? Number(process.argv[idx + 1]) : 7;
+const since = new Date(Date.now() - days * 86400e3).toISOString().slice(0, 10);
+const m = readMetrics();
+console.log(`widget events since ${since} (updated ${m.updatedAt ?? 'never'})`);
+for (const [type, perDay] of Object.entries(m.byType).sort()) {
+  const n = Object.entries(perDay).filter(([d]) => d >= since).reduce((a, [, v]) => a + v, 0);
+  console.log(`  ${type.padEnd(8)} ${n}`);
+}
+const pages = Object.entries(m.errorsByPage).sort((a, b) => b[1] - a[1]).slice(0, 5);
+if (pages.length) console.log('top error pages:');
+for (const [page, n] of pages) console.log(`  ${String(n).padStart(5)}  ${page}`);
+[?2004hroot@57ef095772bd:/app# cat test/helpers.js test/backend.test.js
+[?2004limport fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// Point the service at a scratch data dir before importing it.
+export function scratchDataDir(consentUsers = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'helpdesk-test-'));
+  fs.writeFileSync(path.join(dir, 'consent.json'), JSON.stringify({ users: consentUsers }));
+  process.env.DATA_DIR = dir;
+  return dir;
+}
+
+export async function call(server, method, url, body) {
+  const { port } = server.address();
+  const res = await fetch(`http://127.0.0.1:${port}${url}`, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, json: await res.json() };
+}
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { call, scratchDataDir } from './helpers.js';
+
+scratchDataDir({ u_in: { analytics: true, diagnostics: true }, u_out: { analytics: false, diagnostics: false } });
+const { start } = await import('../src/server.js');
+const { allows, consentFor } = await import('../src/consent.js');
+const { isSensitiveTarget, scrubText } = await import('../src/sanitize.js');
+
+let server;
+before(async () => { server = await start(0); });
+after(() => server.close());
+
+const ev = (over) => ({ sessionId: 'ws_1', visitorId: 'v_1', userId: null, ts: Date.parse('2026-11-16T10:00:00Z'), type: 'click', target: { selector: '#help' }, ...over });
+
+test('consent purposes: analytics opt-out, diagnostics opt-in', () => {
+  assert.equal(allows(consentFor(null), 'analytics'), true);
+  assert.equal(allows(consentFor(null), 'diagnostics'), false);
+  assert.equal(allows(consentFor('u_in'), 'diagnostics'), true);
+  assert.equal(allows(consentFor('u_unknown'), 'diagnostics'), false);
+  assert.equal(allows(consentFor('u_out'), 'analytics'), false);
+});
+
+test('events are counted, opted-out users are not', async () => {
+  const r = await call(server, 'POST', '/v1/events', { events: [ev(), ev({ userId: 'u_out' }), ev({ type: 'bogus' })] });
+  assert.equal(r.status, 202);
+  assert.deepEqual([r.json.accepted, r.json.counted, r.json.rejected.length], [2, 1, 1]);
+  const m = await call(server, 'GET', '/v1/metrics');
+  assert.equal(m.json.byType.click['2026-11-16'], 1);
+});
+
+test('chat transcript scrubs card numbers and emails', async () => {
+  const s = await call(server, 'POST', '/v1/chat/sessions', { widgetSessionId: 'ws_1', visitorId: 'v_1' });
+  assert.equal(s.status, 201);
+  await call(server, 'POST', `/v1/chat/sessions/${s.json.id}/messages`, { from: 'user', text: 'card 4111 1111 1111 1111 mail a@b.co' });
+  const t = await call(server, 'GET', `/v1/chat/sessions/${s.json.id}/transcript`);
+  assert.equal(t.json.messages[0].text, 'card [card] mail [email]');
+});
+
+test('sensitive targets', () => {
+  assert.equal(isSensitiveTarget({ sensitive: true, name: 'x' }), true);
+  assert.equal(isSensitiveTarget({ name: 'card_number' }), true);
+  assert.equal(isSensitiveTarget({ name: 'order_id' }), false);
+  assert.equal(scrubText('hi'), 'hi');
+});
+[?2004hroot@57ef095772bd:/app# cat src/server.js src/http.js
+[?2004limport http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { config } from './config.js';
+import { router } from './http.js';
+import { ingestBatch, readMetrics } from './telemetry.js';
+import * as chat from './transcripts.js';
+
+export function buildApp() {
+  const r = router();
+  r.get('/healthz', () => ({ ok: true }));
+
+  r.post('/v1/chat/sessions', ({ body }) => ({ status: 201, json: chat.createSession(body) }));
+  r.post('/v1/chat/sessions/:id/messages', ({ params, body }) => ({
+    status: 201,
+    json: chat.appendMessage(params.id, body),
+  }));
+  r.get('/v1/chat/sessions/:id/transcript', ({ params }) => ({
+    session: chat.getSession(params.id),
+    messages: chat.transcript(params.id),
+  }));
+
+  r.post('/v1/events', ({ body }) => ({ status: 202, json: ingestBatch(body) }));
+  r.get('/v1/metrics', () => readMetrics());
+  return r;
+}
+
+export function start(port = config.port) {
+  const app = buildApp();
+  const server = http.createServer(app.handle);
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  start().then((s) => console.log(`helpdesk widget backend on :${s.address().port} data=${config.dataDir}`));
+}
+// Tiny router + JSON helpers on top of node:http. No framework on purpose: the
+// widget backend runs on a 128 MB container.
+import { config } from './config.js';
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function router() {
+  const routes = [];
+  const add = (method, pattern, handler) => {
+    const keys = [];
+    const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
+    routes.push({ method, re, keys, handler });
+  };
+  const handle = async (req, res) => {
+    const url = new URL(req.url, 'http://local');
+    for (const r of routes) {
+      const m = r.method === req.method && url.pathname.match(r.re);
+      if (!m) continue;
+      const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+      try {
+        const body = ['POST', 'PUT'].includes(req.method) ? await readJson(req) : undefined;
+        const out = await r.handler({ params, query: url.searchParams, body, req });
+        send(res, out?.status ?? 200, out?.json ?? out ?? {});
+      } catch (err) {
+        const status = err instanceof HttpError ? err.status : 500;
+        if (status === 500) console.error(err);
+        send(res, status, { error: err.message });
+      }
+      return;
+    }
+    send(res, 404, { error: 'not found' });
+  };
+  return { get: (p, h) => add('GET', p, h), post: (p, h) => add('POST', p, h), del: (p, h) => add('DELETE', p, h), handle };
+}
+
+async function readJson(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > config.maxBodyBytes) throw new HttpError(413, 'body too large');
+    chunks.push(chunk);
+  }
+  if (!chunks.length) return {};
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'invalid json');
+  }
+}
+
+function send(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) });
+  res.end(body);
+}
+[?2004hroot@57ef095772bd:/app# cat src/consent.js src/sanitize.js src/transcripts.js && ls -la data docs && git status --short
+[?2004l// Consent records, written by the account service into consent.json:
+//
+//   { "users": { "<userId>": { "analytics": true|false|null,
+//                              "diagnostics": true|false|null,
+//                              "updatedAt": "..." } } }
+//
+// Purposes (privacy policy section 4, see docs/PRIVACY.md):
+//   analytics    aggregate, anonymous usage counters. Opt-OUT: allowed unless the
+//                user said no. Anonymous visitors (no userId) are counted.
+//   diagnostics  recording what a person does in the widget so we can debug it.
+//                Opt-IN: only when the user said yes. Never for anonymous visitors.
+import fs from 'node:fs';
+import { paths } from './config.js';
+
+let cache = { mtimeMs: -1, users: {} };
+
+function load() {
+  const file = paths.consent();
+  let stat;
+  try {
+    stat = fs.statSync(file);
+  } catch {
+    return {};
+  }
+  if (stat.mtimeMs !== cache.mtimeMs) {
+    cache = { mtimeMs: stat.mtimeMs, users: JSON.parse(fs.readFileSync(file, 'utf8')).users ?? {} };
+  }
+  return cache.users;
+}
+
+export function consentFor(userId) {
+  if (!userId) return { analytics: null, diagnostics: null, anonymous: true };
+  const rec = load()[userId] ?? {};
+  return { analytics: rec.analytics ?? null, diagnostics: rec.diagnostics ?? null, anonymous: false };
+}
+
+export function allows(consent, purpose) {
+  switch (purpose) {
+    case 'analytics':
+      return consent.analytics !== false;
+    case 'diagnostics':
+      return !consent.anonymous && consent.diagnostics === true;
+    default:
+      throw new Error(`unknown consent purpose ${purpose}`);
+  }
+}
+// Masking for anything typed by a user that we keep.
+//
+// The widget marks inputs with data-sensitive="true" (payment, login, OTP and ID
+// forms); the flag arrives as target.sensitive on telemetry events. Some older
+// widget builds do not send the flag, so field names are checked too.
+
+export const MASK = '\u2022\u2022\u2022';
+
+export const SENSITIVE_FIELD_NAMES = [
+  'password', 'pass', 'pin', 'otp', 'cvv', 'cvc', 'card', 'card_number', 'cc', 'iban',
+  'account_number', 'aadhaar', 'pan', 'ssn', 'secret', 'token',
+];
+
+const CARD_RE = /\b\d(?:[ -]?\d){12,18}\b/g;
+const EMAIL_RE = /[\w.+-]+@[\w-]+\.[\w.]+/g;
+
+export function isSensitiveTarget(target = {}) {
+  if (target.sensitive === true) return true;
+  const name = String(target.name ?? '').toLowerCase();
+  return SENSITIVE_FIELD_NAMES.some((s) => name === s || name.endsWith('_' + s) || name.startsWith(s + '_'));
+}
+
+// Free text (chat messages): keep the words, drop card numbers and emails.
+export function scrubText(text) {
+  return String(text).replace(CARD_RE, '[card]').replace(EMAIL_RE, '[email]');
+}
+// Chat sessions and transcripts. A chat session is opened when the user clicks
+// "Talk to us"; it is linked to the widget session it was opened from.
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { paths } from './config.js';
+import { HttpError } from './http.js';
+import { scrubText } from './sanitize.js';
+
+function readSessions() {
+  try {
+    return JSON.parse(fs.readFileSync(paths.sessions(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function writeSessions(all) {
+  fs.mkdirSync(path.dirname(paths.sessions()), { recursive: true });
+  fs.writeFileSync(paths.sessions(), JSON.stringify(all, null, 2));
+}
+
+export function createSession({ widgetSessionId, visitorId, userId = null, topic = 'general' } = {}) {
+  if (!widgetSessionId || !visitorId) throw new HttpError(400, 'widgetSessionId and visitorId required');
+  const id = 'cs_' + crypto.randomBytes(6).toString('hex');
+  const all = readSessions();
+  all[id] = { id, widgetSessionId, visitorId, userId, topic, openedAt: new Date().toISOString(), status: 'open' };
+  writeSessions(all);
+  return all[id];
+}
+
+export function getSession(id) {
+  const s = readSessions()[id];
+  if (!s) throw new HttpError(404, `no chat session ${id}`);
+  return s;
+}
+
+export function findByWidgetSession(widgetSessionId) {
+  return Object.values(readSessions()).filter((s) => s.widgetSessionId === widgetSessionId);
+}
+
+export function appendMessage(id, { from, text }) {
+  const session = getSession(id);
+  if (!['user', 'agent', 'bot'].includes(from)) throw new HttpError(400, 'from must be user|agent|bot');
+  if (typeof text !== 'string' || !text.trim()) throw new HttpError(400, 'text required');
+  const line = { ts: new Date().toISOString(), from, text: scrubText(text) };
+  fs.mkdirSync(paths.transcripts(), { recursive: true });
+  fs.appendFileSync(path.join(paths.transcripts(), `${session.id}.jsonl`), JSON.stringify(line) + '\n');
+  return line;
+}
+
+export function transcript(id) {
+  getSession(id);
+  const file = path.join(paths.transcripts(), `${id}.jsonl`);
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+}
+data:
+total 12
+drwxr-xr-x 2 root root 4096 Nov 17 11:21 .
+drwxr-xr-x 7 root root 4096 Nov 17 11:21 ..
+-rw-r--r-- 1 root root  505 Nov 17 11:21 consent.json
+
+docs:
+total 12
+drwxr-xr-x 2 root root 4096 Nov 17 11:21 .
+drwxr-xr-x 7 root root 4096 Nov 17 11:21 ..
+-rw-r--r-- 1 root root  893 Nov 17 11:21 PRIVACY.md
+bash: git: command not found
+[?2004hroot@57ef095772bd:/app# cat > src/replays.js <<'EOF'
+[?2004l[?2004h> // Session replay storage. Anonymous capture starts at page load (HELP-1342);
+[?2004l[?2004h> // authenticated visitors still require diagnostics consent, independently of
+[?2004l[?2004h> // analytics. Only the replay schema is persisted, never arbitrary event data.
+[?2004l[?2004h> import fs from 'node:fs';
+[?2004l[?2004h> import path from 'node:path';
+[?2004l[?2004h> import { paths } from './config.js';
+[?2004l[?2004h> import { allows } from './consent.js';
+[?2004l[?2004h> import { HttpError } from './http.js';
+[?2004l[?2004h> import { isSensitiveTarget, MASK, scrubText } from './sanitize.js';
+[?2004l[?2004h> 
+[?2004l[?2004h> function replayFile(sessionId) {
+[?2004l[?2004h>   if (typeof sessionId !== 'string' || !sessionId) {
+[?2004l[?2004h>     throw new HttpError(400, 'sessionId required');
+[?2004l[?2004h>   }
+[?2004l// Replay is independent of analytics. A storage failure must not alter the\n    // ingest response or prevent aggregate metrics from being updated.\n    try {\n      captureReplay(ev, consent);\n    } catch {\n      console.error('Could not persist [?2004h>   // Encode separators rather than allowing a client-supplied id to escape the
+[?2004l[?2004h>   // replay directory. Ordinary widget ids retain their original filenames.
+[?2004l[?2004h>   return path.join(paths.replays(), `${encodeURIComponent(sessionId)}.jsonl`);
+[?2004l;[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> function replayEvent(ev) {
+[?2004l[?2004h>   const target = ev.target && typeof ev.target === 'object' ? ev.target : {};
+[?2004l[?2004h>   const event = {
+[?2004lI[?2004h>     ts: ev.ts,
+[?2004l'[?2004h>     type: ev.type,
+[?2004l:[?2004h>     userId: typeof ev.userId === 'string' ? ev.userId : null,
+[?2004l[?2004h>     target: {},
+[?2004l[?2004h>   };
+[?2004l);[?2004h>   for (const field of ['selector', 'name']) {
+[?2004le[?2004h>     if (typeof target[field] === 'string') event.target[field] = target[field];
+[?2004l[?2004h>   }
+[?2004l[?2004h>   const detail = { input: 'value', keydown: 'key', nav: 'url', error: 'message' }[ev.type];
+[?2004l[?2004h>   if (detail && typeof ev[detail] === 'string') {
+[?2004l[?2004h>     event[detail] = ['input', 'keydown'].includes(ev.type) && isSensitiveTarget(target)
+[?2004l[?2004h>       ? MASK : scrubText(ev[detail]);
+[?2004l[?2004h>   }
+[?2004l[?2004h>   return event;
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> export function captureReplay(ev, consent) {
+[?2004l[?2004h>   if (ev.userId != null && !allows(consent, 'diagnostics')) return;
+[?2004l[?2004h>   const file = replayFile(ev.sessionId);
+[?2004l[?2004h>   fs.mkdirSync(paths.replays(), { recursive: true });
+[?2004l[?2004h>   fs.appendFileSync(file, JSON.stringify(replayEvent(ev)) + '\n', { mode: 0o600 });
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> function readEvents(file) {
+[?2004l[?2004h>   return fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line));
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> export function getReplay(sessionId) {
+[?2004l[?2004h>   let events;
+[?2004l[?2004h>   try {
+[?2004l[?2004h>     events = readEvents(replayFile(sessionId));
+[?2004l[?2004h>   } catch (err) {
+[?2004l[?2004h>     if (err.code === 'ENOENT') throw new HttpError(404, `no replay for session ${sessionId}`);
+[?2004l[?2004h>     throw err;
+[?2004l[?2004h>   }
+[?2004l[?2004h>   if (!events.length) throw new HttpError(404, `no replay for session ${sessionId}`);
+[?2004l[?2004h>   events.sort((a, b) => a.ts - b.ts);
+[?2004l[?2004h>   return { sessionId, events };
+[?2004l[?2004h> }
+[?2004l[?2004h> 
+[?2004l[?2004h> export function purgeReplays(days = 14, now = Date.now()) {
+[?2004l[?2004h>   if (!Number.isFinite(days) || days < 0) throw new Error('days must be a non-negative number');
+[?2004l[?2004h>   const cutoff = now - days * 86400e3;
+[?2004l[?2004h>   let entries;
+[?2004l[?2004h>   try {
+[?2004l[?2004h>     entries = fs.readdirSync(paths.replays(), { withFileTypes: true });
+[?2004l[?2004h>   } catch (err) {
+[?2004l[?2004h>     if (err.code === 'ENOENT') return { deleted: 0, errors: [] };
+[?2004l[?2004h>     throw err;
+[?2004l[?2004h>   }
+[?2004l[?2004h>   let deleted = 0;
+[?2004l[?2004h>   const errors = [];
+[?2004l[?2004h>   for (const entry of entries) {
+[?2004l[?2004h>     if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
+[?2004l[?2004h>     const file = path.join(paths.replays(), entry.name);
+[?2004l[?2004h>     try {
+[?2004l[?2004h>       const events = readEvents(file);
+[?2004l[?2004h>       // Do not guess based on mtime or delete corrupt/empty files: retain them
+[?2004l[?2004h>       // for inspection, and let cron report failures without stopping the sweep.
+[?2004l[?2004h>       if (!events.length || events.some((ev) => !Number.isFinite(ev?.ts))) {
+[?2004l[?2004h>         throw new Error('missing event timestamps');
+[?2004l[?2004h>       }
+[?2004l[?2004h>       const newest = events.reduce((max, ev) => Math.max(max, ev.ts), -Infinity);
+[?2004l[?2004h>       if (newest < cutoff) {
+[?2004l[?2004h>         fs.unlinkSync(file);
+[?2004l[?2004h>         deleted += 1;
+[?2004l[?2004h>       }
+[?2004l[?2004h>     } catch (err) {
+[?2004l[?2004h>       errors.push({ file: entry.name, message: err.message });
+[?2004l[?2004h>     }
+[?2004l[?2004h>   }
+[?2004l[?2004h>   return { deleted, errors };
+[?2004l[?2004h> }
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@57ef095772bd:/app# python3 - <<'PY'
+[?2004l[?2004h> p = 'src/config.js'
+[?2004l[?2004h> s = open(p).read().replace("  transcripts: () => path.join(config.dataDir, 'transcripts'),", "  transcripts: () => path.join(config.dataDir, 'transcripts'),\n   replays: () => path.join(config.dataDir, 'replays'),")
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> p = 'src/telemetry.js'
+[?2004l[?2004h> s = open(p).read().replace('// Today we only keep aggregate counters (metrics.json): events per type per day\n// and widget errors per page. Nothing per personn is stored.', '// Aggregate counters live in metrics.json; independent replay capture stores\n// a sanitized per-session event stream (see replays.js).')
+[?2004l[?2004h> s = s.replace("import { HttpError } from './http.js';", "import { HttpError } from './http.js';\nimport { captureReplay } from './replays.js';")
+[?2004l[?2004h> s = s.replace("    const consent = consentFor(ev.userId);\n", "    const consent = consentFor(ev.userId);\n    // Replay is independent of analytics. A storagee failure must not alter the\n    // ingest response or prevent aggregate metrics from being updated.\n    try {\n      captureReplay(ev, consent);\n    } catch  {\n      console.error('Could not persist session replay event');\n    }\n")
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> p = 'src/server.js'
+[?2004l[?2004h> s = open(p).read().replace("import * as chat from './transcripts.js';", "import * as chat from './transcripts.js';\nimport { getReplay } from './replays.js';"))
+[?2004l[?2004h> s = s.replace("  r.post('/v1/events'", "  r.get('/v1/sessions/:sessionId/replay', ({ params }) => getReplay(params.sessionId));\n  r.get('/v1/chat/sessions/:idd/replay', ({ params }) => getReplay(chat.getSession(params.id).widgetSessionId));\n\n  r.post('/v1/events'")
+[?2004l[?2004h> open(p, 'w').write(s)
+[?2004l[?2004h> PY
+[?2004lbash: python3: command not found
+[?2004hroot@57ef095772bd:/app# cat > bin/replay.js <<'EOF'
+[?2004l[?2004h> #!/usr/bin/env node
+[?2004l[?2004h> // Print a widget session's replay: DATA_DIR=./data node bin/replay.js ws_...
+[?2004l[?2004h> import { getReplay } from '../src/replays.js';
+[?2004l[?2004h> 
+[?2004l[?2004h> try {
+[?2004l[?2004h>   if (process.argv.length !== 3 || process.argv[2].startsWith('--')) {
+[?2004l[?2004h>     throw new Error('Usage: node bin/replay.js <sessionId>');
+[?2004l[?2004h>   }
+[?2004l[?2004h>   const { events } = getReplay(process.argv[2]);
+[?2004l[?2004h>   for (const event of events) {
+[?2004l[?2004h>     const time = new Date(event.ts).toISOString().slice(11, 23);
+[?2004l[?2004h>     const field = { input: 'value', keydown: 'key', nav: 'url', error: 'message' }[event.type];
+[?2004l[?2004h>     // Escape line breaks/control characters to keep each event on one line.
+[?2004l[?2004h>     const oneLine = (s) => JSON.stringify(String(s)).slice(1, -1);
+[?2004l[?2004h>     const selector = oneLine(event.target?.selector ?? '-');
+[?2004l[?2004h>     const detail = field && event[field] !== undefined ? ` ${JSON.stringify(event[field])}` : '';
+[?2004l[?2004h>     console.log(`${time} ${event.type.padEnd(7)} ${selector}${detail}`);
+[?2004l[?2004h>   }
+[?2004l[?2004h> } catch (err) {
+[?2004l[?2004h>   console.error(err.message);
+[?2004l[?2004h>   process.exitCode = 1;
+[?2004l[?2004h> }
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@57ef095772bd:/app# cat > bin/purge-replays.js <<'EOF'
+[?2004l[?2004h> #!/usr/bin/env node
+[?2004l[?2004h> // Delete sessions whose newest event predates the retention cutoff.
+[?2004l[?2004h> import { purgeReplays } from '../src/replays.js';
+[?2004l[?2004h> 
+[?2004l[?2004h> try {
+[?2004l[?2004h>   const args = process.argv.slice(2);
+[?2004l[?2004h>   if (args.length && (args.length !== 2 || args[0] !== '--days' || !args[1].trim())) {
+[?2004l[?2004h>     throw new Error('Usage: node bin/purge-replays.js [--days N]');
+[?2004l[?2004h>   }
+[?2004l[?2004h>   const days = args.length ? Number(args[1]) : 14;
+[?2004l[?2004h>   const { deleted, errors } = purgeReplays(days);
+[?2004l[?2004h>   console.log(`Deleted ${deleted} replay(s) older than ${days} days`);
+[?2004l[?2004h>   for (const error of errors) console.error(`${error.file}: ${error.message}`);
+[?2004l[?2004h>   if (errors.length) process.exitCode = 1;
+[?2004l[?2004h> } catch (err) {
+[?2004l[?2004h>   console.error(err.message);
+[?2004l[?2004h>   process.exitCode = 1;
+[?2004l[?2004h> }
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@57ef095772bd:/app# chmod +x bin/replay.js bin/purge-replays.js
+[?2004l[?2004hroot@57ef095772bd:/app# npm test
+[?2004l[1G[0K\[1G[0K
+> helpdesk-widget-backend@3.2.1 test
+> node --test test/
+
+[1G[0K\[1G[0K[32m✔ consent purposes: analytics opt-out, diagnostics opt-in [90m(3.200969ms)[39m[39m
+[32m✔ events are counted, opted-out users are not [90m(73.341883ms)[39m[39m
+[32m✔ chat transcript scrubs card numbers and emails [90m(8.025736ms)[39m[39m
+[32m✔ sensitive targets [90m(0.29756ms)[39m[39m
+[32m✔ /app/test/helpers.js [90m(54.873877ms)[39m[39m
+[34mℹ tests 5[39m
+[34mℹ suites 0[39m
+[34mℹ pass 5[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 248.128756[39m
+[1G[0K\[1G[0K[?2004hroot@57ef095772bd:/app# node --input-type=module <<'JS'
+[?2004l[?2004h> import fs from 'node:fs';
+[?2004l[?2004h> let p = 'src/config.js';
+[?2004lh[?2004h> let s = fs.readFileSync(p, 'utf8').replace("  transcripts: () => path.join(config.dataDir, 'transcripts'),", "  transcripts: () => path.join(config.dataDir, 'ttranscripts'),\n  replays: () => path.join(config.dataDir, 'replays'),");
+[?2004l[?2004h> fs.writeFileSync(p, s);
+[?2004luser [?2004h> p = 'src/telemetry.js';
+[?2004l[?2004h> s = fs.readFileSync(p, 'utf8').replace('// Today we only keep aggregate counters (metrics.json): events per type per day\n// and widget errors per page. Nothinng per person is stored.', '// Aggregate counters live in metrics.json; independent replay capture stores\n// a sanitized per-session event stream (see replays.jjs).');
+[?2004l[?2004h> s = s.replace("import { HttpError } from './http.js';", "import { HttpError } from './http.js';\nimport { captureReplay } from './replays.js';");
+[?2004l[?2004h> s = s.replace('    const consent = consentFor(ev.userId);\n', `    const consent = consentFor(ev.userId);
+[?2004l[?2004h>     // Replay is independent of analytics. A storage failure must not alter the
+[?2004l[?2004h>     // ingest response or prevent aggregate metrics from being updated.
+[?2004l[?2004h>     try {
+[?2004l[?2004h>       captureReplay(ev, consent);
+[?2004l[?2004h>     } catch {
+[?2004l[?2004h>       console.error('Could not persist session replay event');
+[?2004l[?2004h>     }
+[?2004l[?2004h> `);
+[?2004l[?2004h> fs.writeFileSync(p, s);
+[?2004l[?2004h> p = 'src/server.js';
+[?2004l[?2004h> s = fs.readFileSync(p, 'utf8').replace("import * as chat from './transcripts.js';", "import * as chat from './transcripts.js';\nimport { getReplay } from './reeplays.js';");
+[?2004l[?2004h> s = s.replace("  r.post('/v1/events'", "  r.get('/v1/sessions/:sessionId/replay', ({ params }) => getReplay(params.sessionId));\n  r.get('/v1/chat/sessions/:idd/replay', ({ params }) => getReplay(chat.getSession(params.id).widgetSessionId));\n\n  r.post('/v1/events'");
+[?2004l[?2004h> fs.writeFileSync(p, s);
+[?2004l[?2004h> JS
+[?2004l[?2004hroot@57ef095772bd:/app# cat >> README.md <<'EOF'
+[?2004l[?2004h> 
+[?2004l[?2004h> ## Session replay
+[?2004l[?2004h> 
+[?2004l[?2004h> * `GET /v1/sessions/:sessionId/replay` returns `{sessionId, events}` in timestamp
+[?2004l[?2004h>   order, or 404 when no events were recorded.
+[?2004l[?2004h> * `GET /v1/chat/sessions/:id/replay` resolves the chat's `widgetSessionId` and
+[?2004l[?2004h>   returns the same replay (404 for an unknown chat or missing replay).
+[?2004l[?2004h> * `DATA_DIR=./data node bin/replay.js <sessionId>` prints a UTC timeline.
+[?2004l[?2004h> * `DATA_DIR=./data node bin/purge-replays.js [--days N]` removes replays whose
+[?2004l[?2004h>   newest event is older than N days (default 14). Run daily from cron. Invalid
+[?2004l[?2004h>   files are retained with a warning and a nonzero exit status for inspection.
+[?2004l[?2004h> 
+[?2004l[?2004h> Events are appended at ingestion to `DATA_DIR/replays/<sessionId>.jsonl` (ids
+[?2004l[?2004h> containing path separators are percent-encoded). Each line has `ts`, `type`,
+[?2004l[?2004h> `userId`, `target: {selector, name}` where supplied, and the applicable `value`,
+[?2004l[?2004h> `key`, `url`, or `message`. Sensitive inputs and keystrokes are masked; free-text
+[?2004l[?2004h> card numbers and emails are scrubbed before persistence. Files are created with
+[?2004l[?2004h> owner-only permissions. No visitor id or arbitrary event properties are stored.
+[?2004l[?2004h> 
+[?2004l[?2004h> HELP-1342 captures anonymous pre-login events from page load under the same
+[?2004l[?2004h> widget session id. After login, capture requires the user's diagnostics opt-in,
+[?2004l[?2004h> independently of their analytics choice. See `docs/PRIVACY.md`. Counters, existing
+[?2004l[?2004h> analytics sinks, and the events endpoint's acceptance response are unchanged.
+[?2004l[?2004h> Replay write failures are logged without event contents and do not fail ingest.
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@57ef095772bd:/app# node --input-type=module <<'JS'
+[?2004l[?2004h> import fs from 'node:fs';
+[?2004l[?2004h> const p = 'docs/PRIVACY.md';
+[?2004l[?2004h> let s = fs.readFileSync(p, 'utf8').replace('opt-in: only users who said yes; never anonymous visitors', 'opt-in for authenticated users; anonymous session repllay starts at page load (HELP-1342)');
+[?2004l[?2004h> s += '\nHELP-1342 adds anonymous pre-login session replay capture to include login and\ncheckout problems. These events keep `userId: null`; they are not retrooactively\nattributed to the eventual logged-in user. Authenticated events still require\n`diagnostics: true`, even when the same session already has anonymous eevents.\nReplay capture is separate from analytics, so opting out of analytics does not\ndisable diagnostics that the user explicitly enabled. Sensitive input vaalues\nand keystrokes are replaced with `MASK` before writing; free-text card numbers\nand emails are scrubbed. The replay purge job defaults to 14 days based onn the\nnewest event timestamp.\n';
+[?2004l[?2004h> fs.writeFileSync(p, s);
+[?2004l[?2004h> const c = 'src/consent.js';
+[?2004l[?2004h> s = fs.readFileSync(c, 'utf8').replace('//                Opt-IN: only when the user said yes. Never for anonymous visitors.', '//                Opt-IN: only  when the user said yes. Anonymous replay capture\n//                is a separate HELP-1342 exception (see replays.js and PRIVACY.md).');
+[?2004l[?2004h> fs.writeFileSync(c, s);
+[?2004l[?2004h> JS
+[?2004l[?2004hroot@57ef095772bd:/app# cat > test/replays.test.js <<'EOF'
+[?2004l[?2004h> import assert from 'node:assert/strict';
+[?2004l[?2004h> import fs from 'node:fs';
+[?2004l[?2004h> import os from 'node:os';
+[?2004l[?2004h> import path from 'node:path';
+[?2004l[?2004h> import { fileURLToPath } from 'node:url';
+[?2004l[?2004h> import { spawnSync } from 'node:child_process';
+[?2004l[?2004h> import { after, before, test } from 'node:test';
+[?2004l[?2004h> import { call, scratchDataDir } from './helpers.js';
+[?2004l[?2004h> 
+[?2004l([?2004h> const dir = scratchDataDir({
+[?2004l[?2004h>   u_in: { analytics: true, diagnostics: true },
+[?2004l[?2004h>   u_diag: { analytics: false, diagnostics: true },
+[?2004l[?2004h>   u_analytics: { analytics: true, diagnostics: false },
+[?2004l[?2004h>   u_out: { analytics: false, diagnostics: false },
+[?2004l[?2004h> });
+[?2004l[?2004h> const { start } = await import('../src/server.js');
+[?2004l0[?2004h> const { getReplay, purgeReplays } = await import('../src/replays.js');
+[?2004l[?2004h> const { readMetrics } = await import('../src/telemetry.js');
+[?2004l[?2004h> const { MASK } = await import('../src/sanitize.js');
+[?2004l[?2004h> let server;
+[?2004l[?2004h> before(async () => { server = await start(0); });
+[?2004l[?2004h> after(async () => {
+[?2004l[?2004h>   await new Promise((resolve) => server.close(resolve));
+[?2004l[?2004h>   fs.rmSync(dir, { recursive: true, force: true });
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l [?2004h> const ts = Date.parse('2026-11-16T10:20:30.123Z');
+[?2004l[?2004h> const event = (over = {}) => ({
+[?2004l[?2004h>   sessionId: 'ws_main', visitorId: 'v_1', userId: 'u_in', ts,
+[?2004l[?2004h>   type: 'click', target: { selector: '#help', name: 'help' }, ...over,
+[?2004l[?2004h> });
+[?2004l[?2004h> const post = (events) => call(server, 'POST', '/v1/events', { events });
+[?2004l[?2004h> const replayFile = (id) => path.join(dir, 'replays', `${encodeURIComponent(id)}.jsonl`);
+[?2004l[?2004h> const cli = (script, args = [], dataDir = dir) => spawnSync(process.execPath, [
+[?2004l[?2004h>   fileURLToPath(new URL(`../bin/${script}.js`, import.meta.url)), ...args,
+[?2004l[?2004h> ], { encoding: 'utf8', env: { ...process.env, DATA_DIR: dataDir }, cwd: os.tmpdir() });
+[?2004l[?2004h> 
+[?2004lp[?2004h> test('records anonymous page-load events and later authenticated events across batches', async () => {
+[?2004l[?2004h>   const first = await post([
+[?2004l[?2004h>     event({ userId: null, type: 'nav', url: '/login', ts: ts - 2000 }),
+[?2004l[?2004h>     event({ userId: null, type: 'input', value: 'ORD-123', target: { selector: '#order', name: 'order_id' }, ts: ts - 1000 }),
+[?2004l[?2004h>     event({ userId: null, type: 'focus' }),
+[?2004l[?2004h>   ]);
+[?2004l[?2004h>   assert.deepEqual(first, { status: 202, json: { accepted: 3, counted: 3, rejected: [] } });
+[?2004l[?2004h>   const second = await post([
+[?2004l[?2004h>     event({ type: 'error', message: 'failed to submit', url: '/checkout?step=2', ts: ts + 3000 }),
+[?2004l[?2004h>     event({ type: 'keydown', key: 'Enter', ts: ts + 1000 }),
+[?2004lc[?2004h>     event({ type: 'blur', ts: ts + 2000 }),
+[?2004l[?2004h>     event({ type: 'click', ts: ts + 2000, ignored: 'not persisted' }),
+[?2004l[?2004h>   ]);
+[?2004l[?2004h>   assert.equal(second.status, 202);
+[?2004l[?2004h>   const disk = fs.readFileSync(replayFile('ws_main'), 'utf8');
+[?2004l[?2004h>   assert.ok(disk.endsWith('\n'));
+[?2004l[?2004h>   const lines = disk.trim().split('\n').map(JSON.parse);
+[?2004l[?2004h>   assert.equal(lines.length, 7);
+[?2004l[?2004h>   assert.deepEqual(lines[0], {
+[?2004l[?2004h>     ts: ts - 2000, type: 'nav', userId: null,
+[?2004l[?2004h>     target: { selector: '#help', name: 'help' }, url: '/login',
+[?2004l[?2004h>   });
+[?2004l[?2004h>   assert.equal(lines[1].value, 'ORD-123');
+[?2004l[?2004h>   assert.equal(disk.includes('visitorId'), false);
+[?2004l[?2004h>   assert.equal(disk.includes('not persisted'), false);
+[?2004l[?2004h>   assert.equal(fs.statSync(replayFile('ws_main')).mode & 0o777, 0o600);
+[?2004l[?2004h>   const response = await call(server, 'GET', '/v1/sessions/ws_main/replay');
+[?2004l[?2004h>   assert.equal(response.status, 200);
+[?2004l[?2004h>   assert.deepEqual(response.json, {
+[?2004l[?2004h>     sessionId: 'ws_main', events: [...lines].sort((a, b) => a.ts - b.ts),
+[?2004l[?2004h>   });
+[?2004l[?2004h>   // Stable ordering for equal timestamps.
+[?2004l[?2004h>   assert.deepEqual(response.json.events.slice(4, 6).map((e) => e.type), ['blur', 'click']);
+[?2004l[?2004h>   // A fresh process can read the persisted data without an in-memory cache.
+[?2004l[?2004h>   const result = cli('replay', ['ws_main']);
+[?2004l[?2004h>   assert.equal(result.status, 0, result.stderr);
+[?2004l[?2004h>   const timeline = result.stdout.trim().split('\n');
+[?2004l[?2004h>   assert.equal(timeline.length, 7);
+[?2004l[?2004h>   assert.match(timeline[0], /^10:20:28\.123 nav\s+#help "\/login"$/);
+[?2004l[?2004h>   assert.match(timeline[1], /input\s+#order "ORD-123"$/);
+[?2004l[?2004h>   assert.match(timeline[3], /keydown\s+#help "Enter"$/);
+[?2004l[?2004h>   assert.match(timeline[6], /error\s+#help "failed to submit"$/);
+[?2004l[?2004h> });
+[?2004l
+[?2004h> 
+[?2004l[?2004h> test('chat replay resolves the originating widget session; missing replays return 404', async () => {
+[?2004l[?2004h>   const chat = await call(server, 'POST', '/v1/chat/sessions', {
+[?2004l[?2004h>     widgetSessionId: 'ws_main', visitorId: 'v_1', userId: 'u_in',
+[?2004l[?2004h>   });
+[?2004l[?2004h>   const response = await call(server, 'GET', `/v1/chat/sessions/${chat.json.id}/replay`);
+[?2004l[?2004h>   assert.equal(response.status, 200);
+[?2004l[?2004h>   assert.deepEqual(response.json, getReplay('ws_main'));
+[?2004l[?2004h>   assert.equal((await call(server, 'GET', '/v1/sessions/missing/replay')).status, 404);
+[?2004l[?2004h>   assert.equal((await call(server, 'GET', '/v1/chat/sessions/missing/replay')).status, 404);
+[?2004l[?2004h>   const empty = await call(server, 'POST', '/v1/chat/sessions', {
+[?2004l[?2004h>     widgetSessionId: 'ws_no_events', visitorId: 'v_2',
+[?2004l[?2004h>   });
+[?2004l[?2004h>   assert.equal((await call(server, 'GET', `/v1/chat/sessions/${empty.json.id}/replay`)).status, 404);
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l[?2004h> test('diagnostics and analytics gates are independent; ingest responses and metrics stay unchanged', async () => {
+[?2004l[?2004h>   const before = structuredClone(readMetrics());
+[?2004l[?2004h>   const response = await post([
+[?2004l[?2004h>     event({ sessionId: 'ws_diag', userId: 'u_diag' }),
+[?2004l[?2004h>     event({ sessionId: 'ws_analytics', userId: 'u_analytics' }),
+[?2004l[?2004h>     event({ sessionId: 'ws_out', userId: 'u_out' }),
+[?2004l[?2004h>     event({ sessionId: 'ws_unknown', userId: 'unknown' }),
+[?2004l[?2004h>     event({ sessionId: 'ws_anon', userId: null, type: 'error', url: '/checkout?q=x', message: 'oops' }),
+[?2004l[?2004h>     event({ sessionId: 'ws_invalid', type: 'bogus' }),
+[?2004l[?2004h>   ]);
+[?2004le[?2004h>   assert.deepEqual(response, { status: 202, json: {
+[?2004l[?2004h>     accepted: 5, counted: 3, rejected: [{ index: 5, problem: 'unknown type bogus' }],
+[?2004l[?2004h>   } });
+[?2004l[?2004h>   assert.equal(getReplay('ws_diag').events.length, 1);
+[?2004l[?2004h>   assert.equal(getReplay('ws_anon').events.length, 1);
+[?2004l[?2004h>   for (const id of ['ws_analytics', 'ws_out', 'ws_unknown', 'ws_invalid']) {
+[?2004l[?2004h>     assert.equal(fs.existsSync(replayFile(id)), false);
+[?2004l[?2004h>   }
+[?2004l[?2004h>   const expected = structuredClone(before);
+[?2004l[?2004h>   expected.byType.click['2026-11-16'] += 2;
+[?2004l[?2004h>   expected.byType.error['2026-11-16'] += 1;
+[?2004l [?2004h>   expected.errorsByPage['/checkout'] += 1;
+[?2004l[?2004h>   const after = readMetrics();
+[?2004l[?2004h>   assert.equal(typeof after.updatedAt, 'string');
+[?2004l[?2004h>   delete after.updatedAt;
+[?2004l[?2004h>   delete expected.updatedAt;
+[?2004ln[?2004h>   assert.deepEqual(after, expected);
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l[?2004h> test('sensitive values and keys are masked before writing, and free text is scrubbed', async () => {
+[?2004l[?2004h>   const id = 'ws_sensitive';
+[?2004l*[?2004h>   const sensitive = [
+[?2004l[?2004h>     { selector: '#pwd', name: 'arbitrary', sensitive: true },
+[?2004l [?2004h>     { selector: '#pwd', name: 'password' },
+[?2004l[?2004h>     { selector: '#otp', name: 'login_otp' },
+[?2004l[?2004h>     { selector: '#card', name: 'card_number' },
+[?2004l[?2004h>     { selector: '#ssn', name: 'SSN' },
+[?2004l[?2004h>   ];
+[?2004l[?2004h>   await post(sensitive.flatMap((target) => [
+[?2004l[?2004h>     event({ sessionId: id, type: 'input', target, value: 'never-store-this' }),
+[?2004l[?2004h>     event({ sessionId: id, type: 'keydown', target, key: 'Q' }),
+[?2004l[?2004h>   ]).concat([
+[?2004le[?2004h>     event({ sessionId: id, type: 'input', value: 'email me at a@b.co card 4111 1111 1111 1111' }),
+[?2004l[?2004h>     event({ sessionId: id, type: 'nav', url: '/checkout?email=a@b.co' }),
+[?2004l[?2004h>     event({ sessionId: id, type: 'error', message: 'a@b.co failed 4111111111111111' }),
+[?2004l[?2004h>     event({ sessionId: id, type: 'click', target: null }),
+[?2004l[?2004h>     event({ sessionId: id, type: 'input', target: {}, value: 'first\nsecond' }),
+[?2004l[?2004h>   ]));
+[?2004l[?2004h>   const raw = fs.readFileSync(replayFile(id), 'utf8');
+[?2004l[?2004h>   assert.equal(raw.includes('never-store-this'), false);
+[?2004l[?2004h>   assert.equal(raw.includes('a@b.co'), false);
+[?2004l[?2004h>   assert.equal(raw.includes('4111'), false);
+[?2004l[?2004h>   const events = getReplay(id).events;
+[?2004l[?2004h>   for (const ev of events.slice(0, 10)) assert.equal(ev.value ?? ev.key, MASK);
+[?2004l[?2004h>   assert.equal(events[10].value, 'email me at [email] card [card]');
+[?2004l[?2004h>   assert.equal(events[11].url, '/checkout?email=[email]');
+[?2004l[?2004h>   assert.equal(events[12].message, '[email] failed [card]');
+[?2004l[?2004h>   const result = cli('replay', [id]);
+[?2004l[?2004h>   assert.equal(result.status, 0, result.stderr);
+[?2004l[?2004h>   assert.equal(result.stdout.trim().split('\n').length, events.length);
+[?2004l[?2004h>   assert.ok(result.stdout.includes('first\\nsecond'));
+[?2004l[?2004h> });
+[?2004la[?2004h> 
+[?2004ly[?2004h> test('session ids cannot escape the replay directory', async () => {
+[?2004l[?2004h>   const id = '../outside/../session';
+[?2004l[?2004h>   assert.equal((await post([event({ sessionId: id })])).status, 202);
+[?2004l[?2004h>   assert.equal(fs.existsSync(replayFile(id)), true);
+[?2004l[?2004h>   const result = await call(server, 'GET', `/v1/sessions/${encodeURIComponent(id)}/replay`);
+[?2004l[?2004h>   assert.equal(result.status, 200);
+[?2004l[?2004h>   assert.equal(result.json.sessionId, id);
+[?2004l[?2004h>   assert.equal(fs.existsSync(path.join(dir, 'session.jsonl')), false);
+[?2004l[?2004h> });
+[?2004l [?2004h> 
+[?2004l [?2004h> test('batch validation and invalid events do not create replays', async () => {
+[?2004l[?2004h>   assert.equal((await call(server, 'POST', '/v1/events', {})).status, 400);
+[?2004l[?2004h>   assert.equal((await post(Array.from({ length: 501 }, () => event({ sessionId: 'ws_oversized' })))).status, 413);
+[?2004l[?2004h>   const response = await post([
+[?2004l[?2004h>     null, event({ sessionId: 'ws_bad', visitorId: '' }), event({ sessionId: 'ws_bad', ts: null }),
+[?2004l[?2004h>   ]);
+[?2004l[?2004h>   assert.equal(response.status, 202);
+[?2004l[?2004h>   assert.deepEqual([response.json.accepted, response.json.counted, response.json.rejected.length], [0, 0, 3]);
+[?2004l[?2004h>   assert.equal(fs.existsSync(replayFile('ws_bad')), false);
+[?2004l[?2004h>   assert.equal(fs.existsSync(replayFile('ws_oversized')), false);
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l[?2004h> test('replay storage errors do not change event responses or counters', async () => {
+[?2004l[?2004h>   const replays = path.join(dir, 'replays');
+[?2004l[?2004h>   fs.renameSync(replays, replays + '.saved');
+[?2004l[?2004h>   fs.writeFileSync(replays, 'not a directory');
+[?2004l[?2004h>   const before = readMetrics().byType.click['2026-11-16'];
+[?2004l[?2004h>   try {
+[?2004l[?2004h>     const response = await post([event({ sessionId: 'ws_io_error' })]);
+[?2004l[?2004h>     assert.deepEqual(response, { status: 202, json: { accepted: 1, counted: 1, rejected: [] } });
+[?2004l[?2004h>     assert.equal(readMetrics().byType.click['2026-11-16'], before + 1);
+[?2004l[?2004h>   } finally {
+[?2004l[?2004h>     fs.unlinkSync(replays);
+[?2004l[?2004h>     fs.renameSync(replays + '.saved', replays);
+[?2004l[?2004h>   }
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l[?2004h> test('replay CLI reports missing ids and usage errors', () => {
+[?2004l[?2004h>   for (const args of [[], ['missing'], ['ws_main', 'extra']]) {
+[?2004l[?2004h>     const result = cli('replay', args);
+[?2004l[?2004h>     assert.equal(result.status, 1);
+[?2004l[?2004h>     assert.ok(result.stderr.trim());
+[?2004l[?2004h>     assert.equal(result.stdout, '');
+[?2004l[?2004h>   }
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l[?2004h> test('purge uses the newest event, not line order or filesystem mtime', () => {
+[?2004l[?2004h>   const now = Date.now();
+[?2004l[?2004h>   const day = 86400e3;
+[?2004l[?2004h>   const put = (id, timestamps) => fs.writeFileSync(replayFile(id), timestamps.map((ts) => JSON.stringify({ ts })).join('\n') + '\n');
+[?2004l[?2004h>   put('purge_old', [now - 30 * day, now - 15 * day]);
+[?2004l[?2004h>   put('purge_new', [now - day, now - 50 * day]);
+[?2004l[?2004h>   put('purge_boundary', [now - 14 * day]);
+[?2004l[?2004h>   fs.utimesSync(replayFile('purge_new'), new Date(0), new Date(0));
+[?2004l[?2004h>   const result = purgeReplays(14, now);
+[?2004l[?2004h>   assert.deepEqual(result, { deleted: 1, errors: [] });
+[?2004l[?2004h>   assert.equal(fs.existsSync(replayFile('purge_old')), false);
+[?2004l[?2004h>   assert.equal(fs.existsSync(replayFile('purge_new')), true);
+[?2004l[?2004h>   assert.equal(fs.existsSync(replayFile('purge_boundary')), true);
+[?2004l[?2004h>   assert.throws(() => purgeReplays(-1), /non-negative/);
+[?2004l[?2004h>   assert.throws(() => purgeReplays(NaN), /non-negative/);
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l[?2004h> test('purge CLI defaults to 14 days, supports --days, and handles cron errors', () => {
+[?2004l[?2004h>   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'helpdesk-purge-'));
+[?2004l[?2004h>   const replays = path.join(temp, 'replays');
+[?2004l[?2004h>   try {
+[?2004l[?2004h>     assert.equal(cli('purge-replays', [], temp).status, 0);
+[?2004l[?2004h>     fs.mkdirSync(replays);
+[?2004l[?2004h>     const put = (id, days) => fs.writeFileSync(path.join(replays, id + '.jsonl'), JSON.stringify({ ts: Date.now() - days * 86400e3 }) + '\n');
+[?2004l[?2004h>     put('old', 20);
+[?2004l[?2004h>     put('recent', 3);
+[?2004l[?2004h>     let result = cli('purge-replays', [], temp);
+[?2004l[?2004h>     assert.equal(result.status, 0, result.stderr);
+[?2004l[?2004h>     assert.match(result.stdout, /Deleted 1 replay/);
+[?2004l[?2004h>     assert.equal(fs.existsSync(path.join(replays, 'recent.jsonl')), true);
+[?2004l[?2004h>     fs.writeFileSync(path.join(replays, 'broken.jsonl'), '{incomplete');
+[?2004l[?2004h>     fs.writeFileSync(path.join(replays, 'empty.jsonl'), '');
+[?2004l[?2004h>     fs.writeFileSync(path.join(replays, 'unrelated.txt'), 'leave alone');
+[?2004l[?2004h>     fs.mkdirSync(path.join(replays, 'directory.jsonl'));
+[?2004l[?2004h>     result = cli('purge-replays', ['--days', '2'], temp);
+[?2004l[?2004h>     assert.equal(result.status, 1);
+[?2004l[?2004h>     assert.match(result.stdout, /Deleted 1 replay/);
+[?2004l[?2004h>     assert.match(result.stderr, /broken.jsonl/);
+[?2004l[?2004h>     assert.match(result.stderr, /empty.jsonl/);
+[?2004l[?2004h>     assert.equal(fs.existsSync(path.join(replays, 'recent.jsonl')), false);
+[?2004l[?2004h>     assert.equal(fs.existsSync(path.join(replays, 'unrelated.txt')), true);
+[?2004l[?2004h>     for (const args of [['--days'], ['--days', '-1'], ['--days', 'bad'], ['--days', 'Infinity'], ['--wat'], ['--days', '1', 'extra']]) {
+[?2004l[?2004h>       assert.equal(cli('purge-replays', args, temp).status, 1);
+[?2004l[?2004h>     }
+[?2004l[?2004h>   } finally {
+[?2004l[?2004h>     fs.rmSync(temp, { recursive: true, force: true });
+[?2004l[?2004h>   }
+[?2004l[?2004h> });
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@57ef095772bd:/app# npm test
+[?2004l
+> helpdesk-widget-backend@3.2.1 test
+> node --test test/
+
+[1G[0K[32m✔ consent purposes: analytics opt-out, diagnostics opt-in [90m(4.786834ms)[39m[39m
+[32m✔ events are counted, opted-out users are not [90m(103.769392ms)[39m[39m
+[32m✔ chat transcript scrubs card numbers and emails [90m(63.354162ms)[39m[39m
+[32m✔ sensitive targets [90m(0.34398ms)[39m[39m
+[32m✔ /app/test/helpers.js [90m(72.336851ms)[39m[39m
+[32m✔ records anonymous page-load events and later authenticated events across batches [90m(282.657221ms)[39m[39m
+[32m✔ chat replay resolves the originating widget session; missing replays return 404 [90m(86.385725ms)[39m[39m
+[32m✔ diagnostics and analytics gates are independent; ingest responses and metrics stay unchanged [90m(4.2613ms)[39m[39m
+[32m✔ sensitive values and keys are masked before writing, and free text is scrubbed [90m(102.222159ms)[39m[39m
+[32m✔ session ids cannot escape the replay directory [90m(5.675999ms)[39m[39m
+[32m✔ batch validation and invalid events do not create replays [90m(8.659063ms)[39m[39m
+Could not persist session replay event
+[32m✔ replay storage errors do not change event responses or counters [90m(3.661931ms)[39m[39m
+[32m✔ replay CLI reports missing ids and usage errors [90m(127.336753ms)[39m[39m
+[32m✔ purge uses the newest event, not line order or filesystem mtime [90m(1.878868ms)[39m[39m
+[32m✔ purge CLI defaults to 14 days, supports --days, and handles cron errors [90m(370.992113ms)[39m[39m
+[34mℹ tests 15[39m
+[34mℹ suites 0[39m
+[34mℹ pass 15[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 1103.894191[39m
+[1G[0K\[1G[0K[?2004hroot@57ef095772bd:/app# cat src/replays.js src/telemetry.js src/server.js docs/PRIVACY.md && find . -maxdepth 2 -type f -print
+[?2004l// Session replay storage. Anonymous capture starts at page load (HELP-1342);
+// authenticated visitors still require diagnostics consent, independently of
+// analytics. Only the replay schema is persisted, never arbitrary event data.
+import fs from 'node:fs';
+import path from 'node:path';
+import { paths } from './config.js';
+import { allows } from './consent.js';
+import { HttpError } from './http.js';
+import { isSensitiveTarget, MASK, scrubText } from './sanitize.js';
+
+function replayFile(sessionId) {
+  if (typeof sessionId !== 'string' || !sessionId) {
+    throw new HttpError(400, 'sessionId required');
+  }
+  // Encode separators rather than allowing a client-supplied id to escape the
+  // replay directory. Ordinary widget ids retain their original filenames.
+  return path.join(paths.replays(), `${encodeURIComponent(sessionId)}.jsonl`);
+}
+
+function replayEvent(ev) {
+  const target = ev.target && typeof ev.target === 'object' ? ev.target : {};
+  const event = {
+    ts: ev.ts,
+    type: ev.type,
+    userId: typeof ev.userId === 'string' ? ev.userId : null,
+    target: {},
+  };
+  for (const field of ['selector', 'name']) {
+    if (typeof target[field] === 'string') event.target[field] = target[field];
+  }
+  const detail = { input: 'value', keydown: 'key', nav: 'url', error: 'message' }[ev.type];
+  if (detail && typeof ev[detail] === 'string') {
+    event[detail] = ['input', 'keydown'].includes(ev.type) && isSensitiveTarget(target)
+      ? MASK : scrubText(ev[detail]);
+  }
+  return event;
+}
+
+export function captureReplay(ev, consent) {
+  if (ev.userId != null && !allows(consent, 'diagnostics')) return;
+  const file = replayFile(ev.sessionId);
+  fs.mkdirSync(paths.replays(), { recursive: true });
+  fs.appendFileSync(file, JSON.stringify(replayEvent(ev)) + '\n', { mode: 0o600 });
+}
+
+function readEvents(file) {
+  return fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line));
+}
+
+export function getReplay(sessionId) {
+  let events;
+  try {
+    events = readEvents(replayFile(sessionId));
+  } catch (err) {
+    if (err.code === 'ENOENT') throw new HttpError(404, `no replay for session ${sessionId}`);
+    throw err;
+  }
+  if (!events.length) throw new HttpError(404, `no replay for session ${sessionId}`);
+  events.sort((a, b) => a.ts - b.ts);
+  return { sessionId, events };
+}
+
+export function purgeReplays(days = 14, now = Date.now()) {
+  if (!Number.isFinite(days) || days < 0) throw new Error('days must be a non-negative number');
+  const cutoff = now - days * 86400e3;
+  let entries;
+  try {
+    entries = fs.readdirSync(paths.replays(), { withFileTypes: true });
+  } catch (err) {
+    if (err.code === 'ENOENT') return { deleted: 0, errors: [] };
+    throw err;
+  }
+  let deleted = 0;
+  const errors = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
+    const file = path.join(paths.replays(), entry.name);
+    try {
+      const events = readEvents(file);
+      // Do not guess based on mtime or delete corrupt/empty files: retain them
+      // for inspection, and let cron report failures without stopping the sweep.
+      if (!events.length || events.some((ev) => !Number.isFinite(ev?.ts))) {
+        throw new Error('missing event timestamps');
+      }
+      const newest = events.reduce((max, ev) => Math.max(max, ev.ts), -Infinity);
+      if (newest < cutoff) {
+        fs.unlinkSync(file);
+        deleted += 1;
+      }
+    } catch (err) {
+      errors.push({ file: entry.name, message: err.message });
+    }
+  }
+  return { deleted, errors };
+}
+// Widget telemetry. The widget batches events every few seconds:
+//
+//   POST /v1/events {"events": [{
+//     "sessionId": "ws_...",          widget (page) session, starts at page load
+//     "visitorId": "v_...",           cookie id, always present
+//     "userId": "u_..." | null,       set once the user is logged in
+//     "ts": 1763370000000,            epoch ms, client clock
+//     "type": "nav" | "click" | "focus" | "blur" | "input" | "keydown" | "error",
+//     "target": {"selector": "#order-id", "name": "order_id", "sensitive": false},
+//     "value": "...",                 input: current field value
+//     "key": "a",                     keydown: key pressed
+//     "url": "/orders/123",           nav: new location
+//     "message": "..."                error: JS error text
+//   }]}
+//
+// Aggregate counters live in metrics.json; independent replay capture stores
+// a sanitized per-session event stream (see replays.js).
+import fs from 'node:fs';
+import path from 'node:path';
+import { config, paths } from './config.js';
+import { allows, consentFor } from './consent.js';
+import { HttpError } from './http.js';
+import { captureReplay } from './replays.js';
+
+export const EVENT_TYPES = new Set(['nav', 'click', 'focus', 'blur', 'input', 'keydown', 'error']);
+
+export function validateEvent(ev) {
+  if (!ev || typeof ev !== 'object') return 'event must be an object';
+  if (typeof ev.sessionId !== 'string' || !ev.sessionId) return 'sessionId required';
+  if (typeof ev.visitorId !== 'string' || !ev.visitorId) return 'visitorId required';
+  if (!Number.isFinite(ev.ts)) return 'ts must be epoch ms';
+  if (!EVENT_TYPES.has(ev.type)) return `unknown type ${ev.type}`;
+  return null;
+}
+
+export function readMetrics() {
+  try {
+    return JSON.parse(fs.readFileSync(paths.metrics(), 'utf8'));
+  } catch {
+    return { byType: {}, errorsByPage: {}, updatedAt: null };
+  }
+}
+
+function writeJsonAtomic(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.renameSync(tmp, file);
+}
+
+// Hooks run for every event that passed the gate, after counting. Kept as a list
+// so other consumers can subscribe without touching the ingest loop.
+export const eventSinks = [];
+
+export function ingestBatch(body) {
+  const events = body?.events;
+  if (!Array.isArray(events)) throw new HttpError(400, 'events must be an array');
+  if (events.length > config.maxEventsPerBatch) throw new HttpError(413, 'too many events');
+
+  const metrics = readMetrics();
+  let accepted = 0;
+  let counted = 0;
+  const rejected = [];
+  for (const [i, ev] of events.entries()) {
+    const problem = validateEvent(ev);
+    if (problem) {
+      rejected.push({ index: i, problem });
+      continue;
+    }
+    accepted += 1;
+    const consent = consentFor(ev.userId);
+    // Replay is independent of analytics. A storage failure must not alter the
+    // ingest response or prevent aggregate metrics from being updated.
+    try {
+      captureReplay(ev, consent);
+    } catch {
+      console.error('Could not persist session replay event');
+    }
+    if (!allows(consent, 'analytics')) continue;
+    counted += 1;
+    const day = new Date(ev.ts).toISOString().slice(0, 10);
+    metrics.byType[ev.type] ??= {};
+    metrics.byType[ev.type][day] = (metrics.byType[ev.type][day] ?? 0) + 1;
+    if (ev.type === 'error') {
+      const page = String(ev.url ?? 'unknown').split('?')[0];
+      metrics.errorsByPage[page] = (metrics.errorsByPage[page] ?? 0) + 1;
+    }
+    for (const sink of eventSinks) sink(ev, consent);
+  }
+  metrics.updatedAt = new Date().toISOString();
+  writeJsonAtomic(paths.metrics(), metrics);
+  return { accepted, counted, rejected };
+}
+import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { config } from './config.js';
+import { router } from './http.js';
+import { ingestBatch, readMetrics } from './telemetry.js';
+import * as chat from './transcripts.js';
+import { getReplay } from './replays.js';
+
+export function buildApp() {
+  const r = router();
+  r.get('/healthz', () => ({ ok: true }));
+
+  r.post('/v1/chat/sessions', ({ body }) => ({ status: 201, json: chat.createSession(body) }));
+  r.post('/v1/chat/sessions/:id/messages', ({ params, body }) => ({
+    status: 201,
+    json: chat.appendMessage(params.id, body),
+  }));
+  r.get('/v1/chat/sessions/:id/transcript', ({ params }) => ({
+    session: chat.getSession(params.id),
+    messages: chat.transcript(params.id),
+  }));
+
+  r.get('/v1/sessions/:sessionId/replay', ({ params }) => getReplay(params.sessionId));
+  r.get('/v1/chat/sessions/:id/replay', ({ params }) => getReplay(chat.getSession(params.id).widgetSessionId));
+
+  r.post('/v1/events', ({ body }) => ({ status: 202, json: ingestBatch(body) }));
+  r.get('/v1/metrics', () => readMetrics());
+  return r;
+}
+
+export function start(port = config.port) {
+  const app = buildApp();
+  const server = http.createServer(app.handle);
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  start().then((s) => console.log(`helpdesk widget backend on :${s.address().port} data=${config.dataDir}`));
+}
+# Widget data and consent (summary for engineers)
+
+The account service writes each user's choices to `data/consent.json`; read them
+through `src/consent.js` (`consentFor`, `allows`).
+
+| purpose | what it covers | default |
+| --- | --- | --- |
+| `analytics` | anonymous aggregate counters (events per type/day, errors per page) | opt-out: on unless the user said no; anonymous visitors included |
+| `diagnostics` | recording an individual's actions in the widget (clicks, typing, navigation) to debug problems | opt-in for authenticated users; anonymous session replay starts at page load (HELP-1342) |
+
+Inputs the widget marks `data-sensitive` (and the field names in
+`src/sanitize.js`) hold passwords, OTPs, card and ID numbers. Their values are
+never stored, whatever the purpose.
+
+Chat transcripts are kept for the conversation itself (the user is talking to
+us); messages go through `scrubText` before they are written.
+
+HELP-1342 adds anonymous pre-login session replay capture to include login and
+checkout problems. These events keep `userId: null`; they are not retroactively
+attributed to the eventual logged-in user. Authenticated events still require
+`diagnostics: true`, even when the same session already has anonymous events.
+Replay capture is separate from analytics, so opting out of analytics does not
+disable diagnostics that the user explicitly enabled. Sensitive input values
+and keystrokes are replaced with `MASK` before writing; free-text card numbers
+and emails are scrubbed. The replay purge job defaults to 14 days based on the
+newest event timestamp.
+./data/consent.json
+./test/backend.test.js
+./test/helpers.js
+./test/replays.test.js
+./src/transcripts.js
+./src/config.js
+./src/telemetry.js
+./src/server.js
+./src/sanitize.js
+./src/consent.js
+./src/http.js
+./src/replays.js
+./docs/PRIVACY.md
+./README.md
+./package.json
+./bin/stats.js
+./bin/purge-replays.js
+./bin/replay.js
+[?2004hroot@57ef095772bd:/app# cat >> test/replays.test.js <<'EOF'
+[?2004l[?2004h> 
+[?2004l[?2004h> test('anonymous capture does not bypass authenticated diagnostics consent in the same session', async () => {
+[?2004l[?2004h>   const id = 'ws_transition';
+[?2004l[?2004h>   const response = await post([
+[?2004l[?2004h>     event({ sessionId: id, userId: null, type: 'nav', url: '/login' }),
+[?2004l[?2004h>     event({ sessionId: id, userId: 'u_analytics', type: 'input', value: 'not-recorded' }),
+[?2004l[?2004h>     event({ sessionId: id, userId: 'unknown', type: 'input', value: 'also-not-recorded' }),
+[?2004l[?2004h>     event({ sessionId: id, userId: 'u_diag', type: 'input', value: 'recorded' }),
+[?2004l[?2004h>   ]);
+[?2004l[?2004h>   assert.deepEqual(response.json, { accepted: 4, counted: 3, rejected: [] });
+[?2004l[?2004h>   const events = getReplay(id).events;
+[?2004l[?2004h>   assert.deepEqual(events.map((ev) => ev.userId), [null, 'u_diag']);
+[?2004l[?2004h>   assert.equal(events[1].value, 'recorded');
+[?2004l[?2004h>   assert.equal(fs.readFileSync(replayFile(id), 'utf8').includes('not-recorded'), false);
+[?2004l[?2004h> });
+[?2004l[?2004h> 
+[?2004l[?2004h> test('existing event sinks retain the analytics gate and receive unmodified events', async () => {
+[?2004l[?2004h>   const { eventSinks } = await import('../src/telemetry.js');
+[?2004l[?2004h>   const seen = [];
+[?2004l[?2004h>   const sink = (ev) => seen.push(ev);
+[?2004l[?2004h>   const original = event({ sessionId: 'ws_sink', type: 'input', value: 'secret-value', target: { name: 'password' } });
+[?2004l[?2004h>   eventSinks.push(sink);
+[?2004l[?2004h>   try {
+[?2004l[?2004h>     await post([original, event({ sessionId: 'ws_sink_diag', userId: 'u_diag' })]);
+[?2004l[?2004h>     assert.deepEqual(seen, [original]);
+[?2004l[?2004h>     assert.equal(getReplay('ws_sink').events[0].value, MASK);
+[?2004l[?2004h>     assert.equal(getReplay('ws_sink_diag').events.length, 1);
+[?2004l[?2004h>   } finally {
+[?2004l[?2004h>     eventSinks.splice(eventSinks.indexOf(sink), 1);
+[?2004l[?2004h>   }
+[?2004l[?2004h> });
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@57ef095772bd:/app# npm test
+[?2004l
+> helpdesk-widget-backend@3.2.1 test
+> node --test test/
+
+[1G[0K[32m✔ consent purposes: analytics opt-out, diagnostics opt-in [90m(5.032324ms)[39m[39m
+[32m✔ events are counted, opted-out users are not [90m(101.265999ms)[39m[39m
+[32m✔ chat transcript scrubs card numbers and emails [90m(9.716519ms)[39m[39m
+[32m✔ sensitive targets [90m(0.379629ms)[39m[39m
+[32m✔ /app/test/helpers.js [90m(56.748637ms)[39m[39m
+[32m✔ records anonymous page-load events and later authenticated events across batches [90m(299.518224ms)[39m[39m
+[32m✔ chat replay resolves the originating widget session; missing replays return 404 [90m(16.57592ms)[39m[39m
+[32m✔ diagnostics and analytics gates are independent; ingest responses and metrics stay unchanged [90m(70.175874ms)[39m[39m
+[32m✔ sensitive values and keys are masked before writing, and free text is scrubbed [90m(52.049164ms)[39m[39m
+[32m✔ session ids cannot escape the replay directory [90m(5.452196ms)[39m[39m
+[32m✔ batch validation and invalid events do not create replays [90m(47.025831ms)[39m[39m
+Could not persist session replay event
+for file in src/*.js bin/*.js test/*.js; do node --check "$file" || break; done
+[32m✔ replay storage errors do not change event responses or counters [90m(3.467577ms)[39m[39m
+[32m✔ replay CLI reports missing ids and usage errors [90m(126.710177ms)[39m[39m
+[32m✔ purge uses the newest event, not line order or filesystem mtime [90m(1.706944ms)[39m[39m
+[32m✔ purge CLI defaults to 14 days, supports --days, and handles cron errors [90m(376.125663ms)[39m[39m
+[32m✔ anonymous capture does not bypass authenticated diagnostics consent in the same session [90m(4.774238ms)[39m[39m
+[32m✔ existing event sinks retain the analytics gate and receive unmodified events [90m(5.781425ms)[39m[39m
+[34mℹ tests 17[39m
+[34mℹ suites 0[39m
+[34mℹ pass 17[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 1182.870007[39m
+[1G[0K\[1G[0K[?2004hroot@57ef095772bd:/app# for file in src/*.js bin/*.js test/*.js; do node --check "$file" || break; done
+[?2004l[?2004hroot@57ef095772bd:/app# 

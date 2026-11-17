@@ -1,0 +1,12 @@
+{
+  "name": "helpdesk-widget-backend",
+  "version": "3.2.1",
+  "private": true,
+  "type": "module",
+  "description": "Backend for the in-app help chat widget: chat sessions, transcripts, widget telemetry.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  },
+  "engines": { "node": ">=20" }
+}

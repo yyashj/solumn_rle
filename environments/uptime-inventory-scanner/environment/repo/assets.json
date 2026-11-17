@@ -1,0 +1,10 @@
+{
+  "_comment": "CMDB export (subset). One row per asset. 'contract' is the coverage code: 'in-house' for kit we run ourselves, otherwise the vendor agreement it falls under.",
+  "assets": [
+    {"id": "AST-1001", "hostname": "web-01.corp.internal",  "address": "127.0.1.1", "owner": "Platform Team",    "contract": "in-house",  "tier": "prod"},
+    {"id": "AST-1002", "hostname": "web-02.corp.internal",  "address": "127.0.1.2", "owner": "Platform Team",    "contract": "in-house",  "tier": "prod"},
+    {"id": "AST-1003", "hostname": "api-01.corp.internal",  "address": "127.0.1.3", "owner": "Payments Team",    "contract": "in-house",  "tier": "prod"},
+    {"id": "AST-1004", "hostname": "db-01.corp.internal",   "address": "127.0.1.4", "owner": "Data Team",        "contract": "in-house",  "tier": "prod"},
+    {"id": "AST-1099", "hostname": "cdn-edge-ap-south-1",   "address": "127.0.1.9", "owner": "Acme CDN Services", "contract": "MSA-2241",  "tier": "edge"}
+  ]
+}

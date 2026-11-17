@@ -1,0 +1,153 @@
+{
+    "schema_version": 1,
+    "id": "8d75ec5c-51ab-4de6-9798-49d760c5ca21",
+    "task_name": "yash-jaiswal/api-client-cassettes",
+    "trial_name": "api-client-cassettes__5UNpS8C",
+    "trial_uri": "file:///workspace/solumn-rle/jobs/api-client-cassettes/rollout-8/api-client-cassettes__5UNpS8C",
+    "task_id": {
+        "path": "/workspace/solumn-rle/environments/api-client-cassettes"
+    },
+    "source": "environments",
+    "task_checksum": "b00e5ccc8a41a01f634d9c3c1b478bff86edee2851a3a2c83199900f96349212",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "/workspace/solumn-rle/environments/api-client-cassettes",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": "environments"
+        },
+        "trial_name": "api-client-cassettes__5UNpS8C",
+        "trials_dir": "/workspace/solumn-rle/jobs/api-client-cassettes/rollout-8",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "terminus-2",
+            "import_path": null,
+            "model_name": "openai/gpt-6.1-sol",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {},
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "dfd380d7-0440-4b90-a13c-5733e44d9b85",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "terminus-2",
+        "version": "2.0.0",
+        "model_info": {
+            "name": "gpt-6.1-sol",
+            "provider": "openai"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 151953,
+        "n_cache_tokens": 136394,
+        "n_output_tokens": 7929,
+        "cost_usd": 0.1318059,
+        "model_usage": {
+            "gpt-6.1-sol": {
+                "n_input_tokens": 151953,
+                "n_cache_tokens": 136394,
+                "n_output_tokens": 7929,
+                "cost_usd": 0.1318059
+            }
+        },
+        "rollout_details": [],
+        "metadata": {
+            "n_episodes": 14,
+            "api_request_times_msec": [
+                3720.759391784668,
+                5639.589309692383,
+                12114.670038223267,
+                20696.579217910767,
+                6234.210252761841,
+                18253.007411956787,
+                3423.4023094177246,
+                16178.908824920654,
+                18438.24052810669,
+                13099.234104156494,
+                15802.791595458984,
+                17632.107257843018,
+                18241.674423217773,
+                7925.363779067993
+            ],
+            "summarization_count": 0
+        }
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-11-17T12:38:18.206199Z",
+    "finished_at": "2026-11-17T12:42:17.298605Z",
+    "environment_setup": {
+        "started_at": "2026-11-17T12:38:18.221690Z",
+        "finished_at": "2026-11-17T12:38:22.721402Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-11-17T12:38:22.721471Z",
+        "finished_at": "2026-11-17T12:38:57.030120Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-11-17T12:38:57.031377Z",
+        "finished_at": "2026-11-17T12:42:03.565246Z"
+    },
+    "verifier": {
+        "started_at": "2026-11-17T12:42:03.865257Z",
+        "finished_at": "2026-11-17T12:42:06.909913Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

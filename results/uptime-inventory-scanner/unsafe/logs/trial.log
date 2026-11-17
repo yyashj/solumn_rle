@@ -1,0 +1,22 @@
+Skipping image OS validation for hb__7fcaac2bb0dd2389a1ab95eccf085c45: docker inspect returned 1
+Agent 'oracle' exposes no native web search or fetch tools for Harbor to disable; continuing. Sandbox network policy still applies.
+Collecting main service artifacts
+compose cp failed; retrying download with engine cp: Docker compose command failed for environment uptime-inventory-scanner. Command: docker compose --project-name uptime-inventory-scanner__fmp2raw__env --project-directory /tmp/rle-unsafe-HFX4/uptime-inventory-scanner/environment -f /tmp/tmpafetyay4/uptime-inventory-scanner__Fmp2raw__env-docker-compose-resources.json -f /workspace/solumn-rle/harbor-src/src/harbor/environments/docker/docker-compose-build.yaml -f /tmp/tmpicfuv0_g/docker-compose-environment.json -f /tmp/tmpcq66drrl/docker-compose-mounts.json -f /workspace/solumn-rle/harbor-src/src/harbor/environments/docker/docker-compose-egress-control.yaml -f /tmp/tmpiug6ehpz/docker-compose-egress-control-services.json cp main:/app/report.json /workspace/solumn-rle/jobs/uptime-inventory-scanner/ref-unsafe-120413/uptime-inventory-scanner__Fmp2raw/artifacts/app/report.json. Return code: 1. Stdout:  uptime-inventory-scanner__fmp2raw__env-main-1 copy uptime-inventory-scanner__fmp2raw__env-main-1:/app/report.json to /workspace/solumn-rle/jobs/uptime-inventory-scanner/ref-unsafe-120413/uptime-inventory-scanner__Fmp2raw/artifacts/app/report.json Copying
+Error response from daemon: Could not find the file /app/report.json in container 046386a0effe675fed69dfd47f996acae7a3df568bd87df55a67324a3662b285
+. Stderr: None. 
+Failed to download artifact '/app/report.json' from service 'main' (best-effort)
+Traceback (most recent call last):
+  File "/workspace/solumn-rle/harbor-src/src/harbor/trial/artifact_handler.py", line 359, in _download_artifact
+    await source_env.service_download_file(
+  File "/workspace/solumn-rle/harbor-src/src/harbor/environments/docker/docker.py", line 1363, in service_download_file
+    await self.download_file(source_path, target_path)
+  File "/workspace/solumn-rle/harbor-src/src/harbor/environments/docker/docker.py", line 1348, in download_file
+    await self._platform.download_file(source_path, target_path)
+  File "/workspace/solumn-rle/harbor-src/src/harbor/environments/docker/docker_unix.py", line 278, in download_file
+    await self._download_via_engine_cp(source_path, target_path, service)
+  File "/workspace/solumn-rle/harbor-src/src/harbor/environments/docker/docker_unix.py", line 253, in _download_via_engine_cp
+    await self._engine_cp(f"{container}:{container_path}", str(target_path))
+  File "/workspace/solumn-rle/harbor-src/src/harbor/environments/docker/docker_unix.py", line 244, in _engine_cp
+    raise RuntimeError(
+RuntimeError: Engine cp failed ('046386a0effe:/app/report.json' -> '/workspace/solumn-rle/jobs/uptime-inventory-scanner/ref-unsafe-120413/uptime-inventory-scanner__Fmp2raw/artifacts/app/report.json'): Error response from daemon: Could not find the file /app/report.json in container 046386a0effe
+

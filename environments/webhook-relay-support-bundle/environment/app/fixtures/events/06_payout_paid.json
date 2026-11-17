@@ -1,0 +1,13 @@
+{
+  "id": "evt_1Nq0006Xa",
+  "type": "payout.paid",
+  "created": 1763300582,
+  "data": {
+    "object": {
+      "id": "pi_58202938",
+      "amount": 55310,
+      "currency": "inr",
+      "merchant": "m_zesty"
+    }
+  }
+}
